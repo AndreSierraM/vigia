@@ -12,12 +12,14 @@ import { cop, date, number, percent, sentence } from "@/lib/format";
 import { isFiltered, parseFilters, type Filters as FilterValue } from "@/lib/filters";
 import { facets as loadFacets, stats, type Facets, type Stats } from "@/lib/queries";
 
-export const dynamic = "force-dynamic";
+import { publicDashboard, usesSharedCroma } from "@/lib/public-croma";
+import { key } from "@/lib/territory";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 async function load(filters: FilterValue): Promise<{ data: Stats; facets: Facets } | null> {
   try {
+    if (usesSharedCroma()) return await publicDashboard(filters);
     const [data, facets] = await Promise.all([stats(filters), loadFacets(filters)]);
     return { data, facets };
   } catch (error) {
@@ -28,7 +30,18 @@ async function load(filters: FilterValue): Promise<{ data: Stats; facets: Facets
 
 export default async function Page({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   const filters = parseFilters(await searchParams);
+  const shared = usesSharedCroma();
+  if (shared) filters.municipality = key(filters.municipality);
   const loaded = await load(filters);
+  if (shared && (!loaded || (!isFiltered(filters) && !loaded.data.summary.contracts))) {
+    return (
+      <main className="mx-auto max-w-3xl px-6 py-20">
+        <h1 className="text-3xl font-medium">Vigía · Chocó</h1>
+        <p className="mt-4">No hay datos disponibles de Croma en este momento.</p>
+        <a className="mt-4 inline-block underline" href="">Volver a consultar</a>
+      </main>
+    );
+  }
   if (!loaded) return <Setup reason="No pude leer las tablas. Revisa CLICKHOUSE_URL y crea el esquema." />;
 
   const { data, facets } = loaded;
@@ -46,7 +59,7 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
       </header>
 
       <section className="pb-12 pt-8">
-        <p className="font-mono text-xs uppercase tracking-wider text-faint">Chocó · desde el 10 de agosto de 2026</p>
+        <p className="font-mono text-xs uppercase tracking-wider text-faint">Vigía · Chocó · desde el 10 de agosto de 2026</p>
         <h1 className="mt-3 max-w-3xl text-4xl font-medium tracking-tight">
           Qué ha contratado el Estado en Chocó desde el terremoto
         </h1>
@@ -54,6 +67,13 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
           Cada contrato publicado en SECOP por entidades del departamento, traído con la API de Croma y analizado en
           ClickHouse, junto al censo y la pobreza multidimensional de cada municipio.
         </p>
+        {shared && (
+          <p className="mt-4 max-w-2xl text-sm text-soft">
+            Solo lectura · Datos de <a className="underline" href="https://clickhouse.usecroma.com/">Croma</a> en
+            su instancia compartida de ClickHouse. Esta vista no usa un motor propio ni realiza control previo del gasto.
+            Las consultas se guardan en caché durante una hora.
+          </p>
+        )}
       </section>
 
       <Filters value={filters} facets={facets}>
@@ -157,7 +177,8 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
       </Filters>
 
       <footer className="border-t border-line pt-6 font-mono text-xs text-faint">
-        Fuente: SECOP I y II (Colombia Compra Eficiente) y DANE, vía api.croma.run · Los mismos números en /api/stats
+        Fuente: SECOP I y II y DANE, vía Croma · <a href="/api/stats">Datos en JSON</a> · Adaptado de la{" "}
+        <a className="underline" href="https://github.com/croma-labs/croma-clickhouse">plantilla de Croma</a>
       </footer>
     </main>
   );

@@ -1,4 +1,4 @@
-export const REPO = "croma-labs/croma-clickhouse";
+export const REPO = "AndreSierraM/vigia";
 
 const HOUR = 3_600_000;
 let cached: { stars: number | null; at: number } | undefined;
