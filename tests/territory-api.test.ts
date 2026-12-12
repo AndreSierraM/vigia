@@ -25,12 +25,13 @@ test("El bbox conserva agregados, sin doble conteo ni contratos, y solo reenvía
   const url = process.env.CLICKHOUSE_URL;
   delete process.env.CLICKHOUSE_URL;
   t.after(() => { if (url !== undefined) process.env.CLICKHOUSE_URL = url; });
-  const row = { name:"Quibdó", amount:123, contracts:2, ipm:null, emergency_amount:0 };
+  const row = { name:"Quibdó", amount:123, contracts:2, ipm:null, emergency_amount:0, population:100, dwellings_without_water:5, amount_per_person:1.23 };
   const rows = [row,{ ...row, name:"Quibdó / Istmina" }];
   let query = "";
   t.mock.method(globalThis, "fetch", async (u: URL) => {
     query = new URL(u).search;
-    return Response.json({summary:{contracts:2,amount:123}, timing:{}, weeks:[], providers:[],
+    return Response.json({summary:{contracts:2,amount:123, entities:1, providers:1, emergency_amount:0,
+      emergency_contracts:0, direct_amount:0, first_date:"2026-08-12", last_date:"2026-08-13"}, timing:{queries:1,rows_read:2,milliseconds:1}, weeks:[], providers:[],
       municipalities:rows, modalities:[], largest:[{object:"privado"}]});
   });
   const params = "nivel=municipio&departamento=27&bbox=-76.7,5.68,-76.64,5.71&q=agua";

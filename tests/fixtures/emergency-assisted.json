@@ -1,0 +1,307 @@
+{
+  "kind": "assisted",
+  "cut": "2026-12-12",
+  "sampleDigest": "0269b2d15ae870c683aab2c4b6dc014919267e434bd0e42ed89a3c207d5446ce",
+  "labels": [
+    {
+      "id": "secop_i:26-11-14825495-13775219",
+      "label": "probable",
+      "reason": "Daño físico por movimiento sísmico del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14782442-13707539",
+      "label": "probable",
+      "reason": "Viviendas afectadas por el evento del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14782579-13707675",
+      "label": "probable",
+      "reason": "Transporte de ayuda por el movimiento del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14784835-13710015",
+      "label": "undetermined",
+      "reason": "Decretos municipales 046 y 047 sin mención expresa del sismo"
+    },
+    {
+      "id": "secop_i:26-12-14791083-13715917",
+      "label": "unrelated",
+      "reason": "Servicio bomberil ordinario y prevención de incendios"
+    },
+    {
+      "id": "secop_i:26-12-14803254-13728044",
+      "label": "undetermined",
+      "reason": "Ayuda bajo decreto 143 sin causa identificada"
+    },
+    {
+      "id": "secop_i:26-12-14803336-13728070",
+      "label": "undetermined",
+      "reason": "Transporte bajo decreto 143 sin causa identificada"
+    },
+    {
+      "id": "secop_i:26-12-14803351-13728096",
+      "label": "undetermined",
+      "reason": "Atención psicosocial bajo decreto 143 sin causa identificada"
+    },
+    {
+      "id": "secop_i:26-12-14808570-13733377",
+      "label": "probable",
+      "reason": "Evaluación de inmuebles afectados por sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14808607-13733404",
+      "label": "probable",
+      "reason": "Recuperación psicosocial dirigida a afectados del sismo en Atrato"
+    },
+    {
+      "id": "secop_i:26-12-14808677-13733478",
+      "label": "probable",
+      "reason": "Retiro de escombros tras el sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14811191-13735834",
+      "label": "probable",
+      "reason": "Ayuda comunitaria por el sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14811724-13736385",
+      "label": "probable",
+      "reason": "Recuperación de trapiches por sismo con errata en el mes"
+    },
+    {
+      "id": "secop_i:26-12-14820094-13743829",
+      "label": "probable",
+      "reason": "Combustible para atender daños del sismo con epicentro identificado"
+    },
+    {
+      "id": "secop_i:26-12-14820126-13744011",
+      "label": "probable",
+      "reason": "Transporte para zona afectada por sismo con epicentro identificado"
+    },
+    {
+      "id": "secop_i:26-12-14821017-13744813",
+      "label": "probable",
+      "reason": "Maquinaria por el sismo con epicentro identificado"
+    },
+    {
+      "id": "secop_i:26-12-14821209-13745830",
+      "label": "probable",
+      "reason": "Kits y alimentos por el sismo con epicentro identificado"
+    },
+    {
+      "id": "secop_i:26-12-14822323-13746034",
+      "label": "probable",
+      "reason": "Reubicación por terremoto del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14844690-13775179",
+      "label": "probable",
+      "reason": "Reparación de viviendas por sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-12-14848522-13774456",
+      "label": "unrelated",
+      "reason": "Alimentación por inundación del 30 de octubre"
+    },
+    {
+      "id": "secop_i:26-12-14848536-13774480",
+      "label": "unrelated",
+      "reason": "Logística por inundación del 30 de octubre"
+    },
+    {
+      "id": "secop_i:26-12-14850589-13777914",
+      "label": "undetermined",
+      "reason": "Calamidad fluvial anterior al sismo con modificación posterior"
+    },
+    {
+      "id": "secop_i:26-13-14794077-13728043",
+      "label": "unrelated",
+      "reason": "Refugio municipal de fauna abandonada"
+    },
+    {
+      "id": "secop_i:26-13-14843434-13776443",
+      "label": "probable",
+      "reason": "Jornada de salud para afectados por sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_i:26-13-14848088-13779221",
+      "label": "undetermined",
+      "reason": "Preparación multiamenaza sin vinculación expresa al evento"
+    },
+    {
+      "id": "secop_i:26-13-14848596-13779237",
+      "label": "probable",
+      "reason": "Transporte de ayudas por movimiento sísmico del 10 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10018853",
+      "label": "probable",
+      "reason": "Medicamentos por evento sísmico del 10 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10035960",
+      "label": "probable",
+      "reason": "Estabilización por sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10089275",
+      "label": "probable",
+      "reason": "Daños a viviendas por el sismo en Chocó"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10106032",
+      "label": "undetermined",
+      "reason": "Eventos sísmicos en plural sin identificar evento"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10123992",
+      "label": "undetermined",
+      "reason": "Equipamiento de emergencias sin causa identificada"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10131875",
+      "label": "undetermined",
+      "reason": "Saneamiento y mitigación sin causa identificada"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10159154",
+      "label": "unrelated",
+      "reason": "Ola invernal según decreto de febrero"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10161525",
+      "label": "unrelated",
+      "reason": "Ola invernal según decreto de febrero"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10161671",
+      "label": "unrelated",
+      "reason": "Ola invernal según decreto de febrero"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10201884",
+      "label": "unrelated",
+      "reason": "Emergencia ambiental y sanitaria de residuos"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10213902",
+      "label": "undetermined",
+      "reason": "Edificaciones y eventos sísmicos sin identificar evento"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10236930",
+      "label": "probable",
+      "reason": "Acueducto por sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9826228",
+      "label": "probable",
+      "reason": "Apoyo logístico tras sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9851042",
+      "label": "probable",
+      "reason": "Respuesta al evento sísmico con decreto local del 12 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9866336",
+      "label": "unrelated",
+      "reason": "Señalización de evacuación de instalaciones sanitarias"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9900663",
+      "label": "probable",
+      "reason": "Recuperación tras evento sísmico con decreto del 12 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9916272",
+      "label": "unrelated",
+      "reason": "PAE de alimentación escolar"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9918640",
+      "label": "undetermined",
+      "reason": "Insumos de protección sin causa identificada"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9924077",
+      "label": "probable",
+      "reason": "Alimentos por sismo del 10 de agosto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9953110",
+      "label": "unrelated",
+      "reason": "Ola invernal según decreto de febrero"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9971892",
+      "label": "undetermined",
+      "reason": "Bodega por calamidad sin causa explícita en objeto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9972327",
+      "label": "undetermined",
+      "reason": "Bodega por calamidad sin causa explícita en objeto"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9983988",
+      "label": "probable",
+      "reason": "Aseo y alimentos para afectados por el sismo en Chocó"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9994992",
+      "label": "unrelated",
+      "reason": "Reconstrucción social en marco de paz y reconciliación"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9864183",
+      "label": "unrelated",
+      "reason": "Cobro coactivo"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10254303",
+      "label": "unrelated",
+      "reason": "Mantenimiento de aire acondicionado"
+    },
+    {
+      "id": "secop_i:26-13-14832207-13765996",
+      "label": "unrelated",
+      "reason": "Asistencia agrícola"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9817062",
+      "label": "undetermined",
+      "reason": "Apoyo genérico de salud pública"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9951292",
+      "label": "unrelated",
+      "reason": "Recuperación ordinaria del espacio público"
+    },
+    {
+      "id": "secop_i:26-12-14787730-13712719",
+      "label": "unrelated",
+      "reason": "Gestión de correspondencia"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9931064",
+      "label": "unrelated",
+      "reason": "Apoyo jurídico a comisaría familiar"
+    },
+    {
+      "id": "secop_i:26-12-14787709-13712688",
+      "label": "unrelated",
+      "reason": "Operación del programa Renta Ciudadana"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9898641",
+      "label": "unrelated",
+      "reason": "Apoyo a turismo y desarrollo económico"
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10240673",
+      "label": "unrelated",
+      "reason": "Actividades físicas y de recreación"
+    }
+  ]
+}

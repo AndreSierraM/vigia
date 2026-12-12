@@ -1,15 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
+import { createClient } from "@clickhouse/client";
+import { parseArgs, parseEnv } from "node:util";
 
-import { clickhouse, insert, rows } from "../src/lib/clickhouse";
+import { exclusive, inventorySQL, verifyInventory, progress, validateResume, verifyLoader } from "../src/lib/ingest-audit";
+import { clickhouse, rows } from "../src/lib/clickhouse";
 import { bounded, BudgetStop, censusByDepartment, ipmByDepartment, searchContracts, usage,
   type CensusMunicipality, type MunicipalIpm } from "../src/lib/croma";
 import { DAY, date, hash, ingestContracts, iso, ledger, reserve, validatePage } from "../src/lib/ingest-engine";
 import { loadEnv, required } from "../src/lib/env";
 import { departmentCode, key } from "../src/lib/territory";
 
+const explicitReader = { ...process.env };
 loadEnv();
 
 const { values: options } = parseArgs({
@@ -17,6 +20,7 @@ const { values: options } = parseArgs({
     department: { type: "string", default: "Chocó" }, code: { type: "string" },
     from: { type: "string" }, to: { type: "string", default: iso(Date.now() - 5 * 3600000) },
     "max-requests": { type: "string" }, "confirm-db": { type: "string" },
+    "loader-env": { type: "string" }, "quota-renewed": { type: "boolean" },
     execute: { type: "boolean" }, refresh: { type: "boolean" },
   },
 });
@@ -46,35 +50,71 @@ async function run(territory: string) {
     url.pathname !== "/" || !(url.protocol === "https:" || (local && url.protocol === "http:")) ||
     process.env.VERCEL) throw Error("El destino no está verificado o es de simulación.");
   required("CLICKHOUSE_USER"); required("CLICKHOUSE_PASSWORD"); required("CROMA_API_KEY");
-  const [check] = await rows<{ db: string; bad: number }>(
-    "SELECT currentDatabase() AS db, (SELECT count() FROM contracts FINAL WHERE startsWith(id,'SIM-') " +
+  const root = join(homedir(), ".config", "vigia", "ingest");
+  mkdirSync(root, { recursive: true, mode: 0o700 });
+  const destination = hash([url.origin, database, territory, dept]).slice(0, 24);
+  const lock = join(root, hash([url.origin, database]).slice(0, 24) + ".lock");
+  const loader = options["loader-env"] ? parseEnv(readFileSync(options["loader-env"], "utf8")) : {
+    CLICKHOUSE_URL: explicitReader.CLICKHOUSE_URL, CLICKHOUSE_DATABASE: explicitReader.CLICKHOUSE_DATABASE,
+    CLICKHOUSE_USER: explicitReader.CLICKHOUSE_LOAD_USER, CLICKHOUSE_PASSWORD: explicitReader.CLICKHOUSE_LOAD_PASSWORD,
+  };
+  if (!local) verifyLoader(explicitReader, loader);
+  await exclusive(lock, async () => {
+    const writer = local ? clickhouse() : createClient({ url: url.origin, database,
+      username: loader.CLICKHOUSE_USER, password: loader.CLICKHOUSE_PASSWORD });
+    const insert = async (table: "contracts" | "municipalities", values: unknown[]) => {
+      await writer.insert({ table, values, format: "JSONEachRow" });
+    };
+    try {
+      await ingest(territory, database, local, join(root, destination + "-" + from + "-" + to + ".json"), destination, insert);
+    } finally {
+      if (!local) await writer.close();
+    }
+  });
+}
+
+async function ingest(territory: string, database: string, local: boolean, file: string, destination: string,
+  insert: (table: "contracts" | "municipalities", values: unknown[]) => Promise<void>) {
+  if (!local) verifyInventory(await rows(inventorySQL));
+  const [check] = await rows<{ db: string; bad: number; contracts: number; cities: number }>(
+    "SELECT currentDatabase() AS db, (SELECT count() FROM contracts FINAL) AS contracts, " +
+    "(SELECT count() FROM municipalities FINAL) AS cities, (SELECT count() FROM contracts FINAL WHERE startsWith(id,'SIM-') " +
     "OR entity_department != {dep:String}) + (SELECT count() FROM municipalities FINAL WHERE " +
     "department_code != {code:String} OR startsWith(territory_code,'SIM-')) AS bad", { dep: dept, code: territory });
   if (check.db !== database || Number(check.bad) !== 0)
     throw Error("No se permite mezclar departamentos ni incluir datos sintéticos.");
 
-  const root = join(homedir(), ".config", "vigia", "ingest");
-  mkdirSync(root, { recursive: true, mode: 0o700 });
-  const destination = hash([url.origin, database, territory, dept]).slice(0, 24);
-  const file = join(root, destination + "-" + from + "-" + to + ".json");
   const initial = {
     ...ledger(from, to), from, to, dept, code: territory, destination, started: new Date().toISOString(),
-    checked: "", elapsedMs: 0, dane: false,
+    checked: "", elapsedMs: 0, dane: false, municipalities: 0,
     census: null as CensusMunicipality[] | null, ipm: null as MunicipalIpm[] | null,
   };
   const state: typeof initial = !options.refresh && existsSync(file) ?
     JSON.parse(readFileSync(file, "utf8")) : initial;
   if (state.destination !== destination || state.from !== from || state.to !== to)
     throw Error("Checkpoint incompatible.");
+  validateResume(state, from, to);
+  // Initial Cloud loads must target empty tables. Continue only a matching checkpoint.
+  if (!local && (Number(check.contracts) !== Object.keys(state.versions).length ||
+    Number(check.cities) !== state.municipalities)) throw Error("Reconciliación necesaria.");
+  if (options["quota-renewed"]) state.allowanceRemaining = null;
+  let interrupted = false;
+  const stop = () => { interrupted = true; };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
   const savedBytes = state.bytes, savedTime = state.elapsedMs, start = Date.now();
   function save() {
     state.checked = new Date().toISOString();
+    state.allowanceRemaining = usage.creditsLeft ?? state.allowanceRemaining;
     state.bytes = savedBytes + usage.bytes;
     state.elapsedMs = savedTime + Date.now() - start;
-    writeFileSync(file + ".tmp", JSON.stringify(state), { mode: 0o600 });
+    writeFileSync(file + ".tmp", JSON.stringify(state), { mode: 0o600, flush: true });
     renameSync(file + ".tmp", file);
   }
-  const charge = () => reserve(state, budget, save);
+  const charge = () => {
+    state.allowanceRemaining = usage.creditsLeft ?? state.allowanceRemaining;
+    reserve(state, budget, save, interrupted);
+  };
   try {
     state.state = "running"; save();
     if (!state.dane) {
@@ -107,19 +147,25 @@ async function run(territory: string) {
           ipm: ipm?.ipm ?? null, ipm_rural: ipm?.ipm_rural ?? null,
         };
       });
+      if (new Set(municipalities.map(v => v.territory_code)).size !== municipalities.length ||
+          poverty.size !== state.ipm.length) throw Error("Código DANE repetido.");
       await insert("municipalities", municipalities);
+      state.municipalities = municipalities.length;
       state.dane = true; state.census = null; state.ipm = null; save();
     }
     await ingestContracts(state, dept, budget, (from_date, to_date, page) =>
       searchContracts({ department: dept, from_date, to_date, page }),
-      (batch) => insert("contracts", batch), save);
+      (batch) => insert("contracts", batch), save, charge);
   } catch (err) {
     state.state = err instanceof BudgetStop ? "partial" : "error";
   } finally {
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
     save();
     console.log(JSON.stringify({
       state: state.state, dept, from, to, dane: state.dane, asOf: state.asOf, checked: state.checked, windows: state.windows,
-      requests: state.requests, bytes: state.bytes, maxRequests: budget, allowanceRemaining: usage.creditsLeft,
+      requests: state.requests, bytes: state.bytes, maxRequests: budget, allowanceRemaining: state.allowanceRemaining,
+      unspentRequests: Math.max(0, budget - state.requests), stop: state.stop, progress: progress(state, Date.now()),
       costCOP: null, writes: state.writes, rejected: state.rejected, duplicates: state.duplicates,
       rowsPerSecond: state.elapsedMs ? state.writes * 1000 / state.elapsedMs : null, checkpoint: file,
     }, null, 2));
@@ -128,6 +174,6 @@ async function run(territory: string) {
 }
 try { await run(code); }
 catch {
-  console.error("Ingesta no iniciada: compruebe credenciales, destino, tablas, presupuesto y checkpoint.");
+  console.error("Ingesta no iniciada: compruebe credenciales, destino, tablas, presupuesto, bloqueo y checkpoint.");
   process.exitCode = 1;
 } finally { await clickhouse().close(); }

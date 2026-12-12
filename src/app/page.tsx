@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { coordinate, type Activity } from "@/lib/coordination";
+import { coordinationExercise, mapEvidence } from "@/lib/map-coordination";
 import { TerritoryMap } from "@/components/territory-map";
 import { supplierEvidence } from "@/lib/supplier";
 import { eventCatalog } from "@/lib/emergency";
@@ -7,26 +7,34 @@ import { PrintButton } from "./verify";
 import { Preventive } from "@/components/preventive";
 import { buttonVariants } from "@/components/ui/button";
 import { CircleHelp, TriangleAlert } from "lucide-react";
-import { dossier, filterError, paramsFromPage, publicContract, sourceMetadata, validReference } from "./data";
+import { loadStats, preparedFilters, dossier, filterError, paramsFromPage, publicContract, sourceMetadata, validReference } from "./data";
 import { Bars } from "@/components/bars";
 import { Filters } from "@/components/filters";
 import { Municipalities } from "@/components/municipalities";
 import { Weeks } from "@/components/weeks";
 import { cop, number, percent, sentence, place } from "@/lib/format";
 import { toSearch, type Filters as FilterValue } from "@/lib/filters";
-import { facets as loadFacets, stats, type Facets, type Stats } from "@/lib/queries";
+import { validateAggregateFilters } from "@/lib/aggregate-cache";
+import { facets as loadFacets, type Facets } from "@/lib/queries";
 import { publicDashboard, usesSharedCroma } from "@/lib/public-croma";
-import { dataSource, dashboardFilters } from "@/lib/observatory";
+import { dataSource } from "@/lib/observatory";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-async function load(filters: FilterValue): Promise<{ data: Stats; facets: Facets } | null> {
+async function load(filters: FilterValue) {
   try {
-    if (usesSharedCroma()) return await publicDashboard(filters);
-    const [data, facets] = await Promise.all([stats(filters), loadFacets(filters)]);
-    return { data, facets };
-  } catch {
-    return null;
-  }
+    const {data,facets} = usesSharedCroma() ? await publicDashboard(filters,loadStats)
+      : await Promise.all([loadStats(filters),loadFacets(filters).catch(() => ({municipalities:[],kinds:[]}))])
+        .then(([data,facets])=>({data,facets}));
+    const safe:Facets = { municipalities:[],kinds:[] };
+    for (const field of ["municipality","kind"] as const) {
+      const slot = field === "municipality" ? "municipalities" : "kinds";
+      for (const item of facets[slot]) {
+        if (!item.value || validateAggregateFilters({...filters,[field]:item.value},dataSource()) || !Number.isFinite(item.contracts)) continue;
+        safe[slot].push({value:item.value,label:item.value,contracts:item.contracts});
+      }
+    }
+    return {data,facets:safe};
+  } catch { return null; }
 }
 
 function Brand() {
@@ -37,25 +45,9 @@ function Brand() {
 }
 
 
-function coordinationExercise() {
-  const proposal: Activity = {
-    eventId:"SIM-CHOCO", actorId:"Alcaldía", activityId:"A", needId:"agua",
-    executionCode:"27001", start:"2026-10-01", end:"2026-10-31",
-    status:"committed", quantity:30, unit:"litros", source:"Propuesta de prueba",
-  };
-  const delivered: Activity = {...proposal, actorId:"ONG", activityId:"B", status:"delivered", quantity:70, source:"Recibido de prueba"};
-  const target = {required:80,source:"Necesidad de prueba"};
-  const first = coordinate(proposal,[delivered],"complete",target);
-  const revised = coordinate({...proposal,quantity:first.gap},[delivered],"complete",target);
-  return {
-    proposal:proposal.quantity, required:target.required, delivered:first.delivered,
-    gap:first.gap, reason:first.reason, revised:revised.reason,
-  };
-}
-
 function Coordination() {
   const sample = coordinationExercise();
-  return <details className="my-4 rounded-lg border border-line p-4">
+  return <details id="coordinacion" className="my-4 rounded-lg border border-line p-4">
     <summary className="font-medium">Coordinación 4W · Ejemplo de prueba</summary>
     <p className="my-3 text-muted-foreground">Ejercicio independiente de la reserva y de SECOP. Las cantidades son ficticias, no estimaciones de daños ni entregas reales.</p>
     <p><strong>Quibdó · octubre de 2026 · agua.</strong> Una ONG registra {sample.delivered} litros entregados para una necesidad de {sample.required}. La alcaldía propone aportar otros {sample.proposal} litros.</p>
@@ -68,7 +60,7 @@ function Coordination() {
 export default async function Page({searchParams}:Readonly<{searchParams:SearchParams}>) {
   const params = paramsFromPage(await searchParams);
   const invalid = filterError(params);
-  const filters = dashboardFilters(params);
+  const filters = preparedFilters(invalid ? new URLSearchParams() : params);
   const source = dataSource();
   const query = toSearch(filters);
   const loaded = invalid ? null : await load(filters);
@@ -76,8 +68,8 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
   const meta = data && sourceMetadata(data);
   const s = data?.summary;
   const demo = source === "clickhouse-demo";
-  const origin = demo ? "ClickHouse · datos simulados" : source === "croma-public" ? "Croma · datos públicos compartidos, caché de hasta 1 h" : "ClickHouse · base propia";
-  const id = params.get("id");
+  const origin = demo ? "ClickHouse · datos simulados" : source === "croma-public" ? "Croma · datos públicos compartidos" : "ClickHouse · base propia";
+  const id = !invalid && params.get("id");
   const selected = id && validReference(id) ? data?.largest.find(item => item.id === id) : undefined;
   const supplier = selected && !demo ? await supplierEvidence(selected.id).catch(() => null) : null;
   const detail = selected && meta && dossier(selected, supplier?.asOf ?? meta.consultedAt, supplier?.sanctions);
@@ -93,12 +85,18 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
       </nav>
       <Preventive context={selected?.id}><Coordination/></Preventive>
     </header>
+    {data?.cache.originFailed && <p role="alert" className="mb-4 rounded-lg border border-signal bg-card p-4 text-sm text-signal">
+      <TriangleAlert aria-hidden className="mr-1 inline size-4"/>
+      <strong>Fuente no disponible · {data.cache.state === "backup" ? "Captura pública de respaldo" : "Última consulta guardada"}.</strong>{" "}
+      Captura de {origin} el {data.cache.capturedAt.slice(0,19).replace("T"," ")} UTC. No son datos en vivo.
+      {data.cache.state === "backup" && " Solo totales y referencias. Respaldo disponible sin filtros, para menciones de emergencia o para Quibdó, sin combinarlos."}
+    </p>}
     {detail && meta && <article id="expediente" className="panel mb-6 space-y-4 text-sm leading-relaxed">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="eyebrow">Expediente · {detail.record.id}</p>
         <Link className="underline no-print" href={base+"#hallazgos"}>Volver a resultados</Link>
       </div>
-      <h1 className="text-2xl font-semibold tracking-tight">{detail.record.entity} · ${number(detail.record.value)} COP</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{detail.record.entity || "Contrato de referencia"} · ${number(detail.record.value)} COP</h1>
       <p>{detail.record.object || "Objeto no disponible"}</p>
       <p>{detail.record.kind} · Firma: {detail.record.sign_date || "Sin fecha"} · {origin} · Consulta: {meta.consultedAt.slice(0,10)}</p>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -108,7 +106,7 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
           {!!detail.emergency.evidence.length && <p>Coincidencias: {detail.emergency.evidence.join(", ")}</p>}
           <p>{detail.price}</p>
         </section>
-        <section className="rounded-lg bg-muted p-4"><h2 className="font-semibold">Proveedor · {supplier?.asOf?.slice(0,10) ?? "Sin corte"}</h2>
+        <section className="rounded-lg bg-muted p-4"><h2 className="font-semibold">Proveedor · {supplier?.status === "snapshot" && "Captura del "}{supplier?.asOf?.slice(0,10) ?? "Sin corte"}</h2>
           {supplier?.contracts != null && <p>{supplier.contracts} contratos · Primer registro: {supplier.firstContract} · Sanciones registradas: {supplier.sanctions ?? "Sin dato"}</p>}
           <p>{supplier?.coverage ?? "Sin verificación pública disponible."}</p>
         </section>
@@ -136,14 +134,14 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
         </div>
         <details className="max-w-md text-xs text-soft">
           <summary className="py-2">{origin} · Ver corte</summary>
-          <p>Único evento disponible: sismo del 10 de agosto de 2026. {meta && "Consulta: "+meta.consultedAt.slice(0,10)+"."} La fecha de actualización de la fuente no está informada.</p>
+          <p>Único evento disponible: sismo del 10 de agosto de 2026. {meta && "Consulta: "+meta.consultedAt.slice(0,10)+"."} {data && "Captura del agregado: "+data.cache.capturedAt.slice(0,19).replace("T"," ")+" UTC."} La fecha de actualización de la fuente no está informada.</p>
         </details>
       </div>
       {!loaded || !data || !s ? <div className="panel" role="alert">
         <h3 className="font-semibold">{invalid ?? "No pudimos consultar la fuente."}</h3>
         <p className="my-2 text-soft">El verificador sigue disponible en modo de prueba.</p>
         <Link href={invalid ? "/" : base} className="underline">{invalid ? "Quitar filtros" : "Volver a consultar"}</Link>
-      </div> : <Filters key={query} value={filters} facets={loaded.facets}>
+      </div> : <Filters publicSearch={source === "croma-public"} key={query} value={filters} facets={loaded.facets}>
         {s.contracts === 0 ? <p className="panel" role="status"><CircleHelp aria-hidden className="mr-1 inline size-4"/>No hay contratos para estos filtros. <Link href="/" className="underline">Ver todo el piloto</Link></p> : <>
           <div className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             <span><b>{cop(s.amount)}</b> en {number(s.contracts)} contratos</span>
@@ -151,7 +149,7 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
             <span>{s.amount > 0 ? percent(s.direct_amount,s.amount) : "Sin proporción"} en contratación directa</span>
             <a className="text-signal underline" href="#hallazgos">{number(s.emergency_contracts)} menciones por contrastar</a>
           </div>
-          <TerritoryMap source={source} rows={data.municipalities} summary={s}/>
+          <TerritoryMap demo={coordinationExercise()} signals={await mapEvidence(data,filters.municipality,source)} source={source} rows={data.municipalities} summary={s}/>
           <section id="hallazgos" className="panel mt-5 scroll-mt-4">
             <h2 className="text-xl font-semibold tracking-tight">Contratos de mayor valor{filters.municipality && " · "+place(filters.municipality)}</h2>
             <p className="my-2 text-sm text-soft">Importes contratados, no pagados. Las menciones no prueban un vínculo con el sismo.</p>
@@ -160,8 +158,8 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
               const row = publicContract(raw);
               return <article className="grid gap-2 py-4 sm:grid-cols-[7rem_minmax(0,1fr)_10rem]" key={row.id}>
                 <p className="text-sm text-soft">{row.sign_date || "Sin fecha"}</p>
-                <div><h3 className="font-medium">{sentence(row.object,190) || "Objeto no disponible"}</h3>
-                  <p className="mt-1 text-sm text-soft">{sentence(row.entity,90)} · {row.kind}</p>
+                <div><h3 className="font-medium">{sentence(row.object,190) || row.id}</h3>
+                  <p className="mt-1 text-sm text-soft">{row.entity && sentence(row.entity,90)+" · "}{row.kind}</p>
                   {row.is_emergency && <p className="text-sm text-signal"><TriangleAlert aria-hidden className="mr-1 inline size-4"/>Mención de emergencia</p>}
                 </div>
                 <div className="sm:text-right"><p className="font-semibold tabular-nums">{cop(row.value)}</p>

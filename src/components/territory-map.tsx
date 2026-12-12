@@ -1,22 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MapLibreView } from "./maplibre-view";
 import { cop, number, place } from "@/lib/format";
 import { key } from "@/lib/territory";
+import type { MapDemo, MapEvidence } from "@/lib/map-coordination";
 import type { Summary } from "@/lib/queries";
-import { mapColor, mapValues, metrics, view, type Geometry, type MapRow, type Metric, type Shape } from "@/lib/map-values";
+import { mapColor, mapValues, mapLayer, metrics, view, type Geometry, type MapRow, type Metric, type Shape } from "@/lib/map-values";
 
-type Props = { rows: MapRow[]; summary: Summary; source?: string; onSelect?: (name: string) => void; scope?: string | null };
+type Props = { demo?: MapDemo; signals?: MapEvidence; rows: MapRow[]; summary: Summary; source?: string; onSelect?: (name: string) => void; scope?: string | null };
 const label = (shape: Shape) => place(shape.name);
 const fmt = (n: number | null | undefined, m: Metric) => n == null ? "Sin datos"
-  : m === "contracts" ? number(n) : m === "ipm" ? n.toFixed(1).replace(".", ",") + "%" : cop(n);
+  : m === "contracts" ? number(n) : m === "4w" ? number(n) + " L" : m === "ipm" || m === "signals" ? n.toFixed(1).replace(".", ",") + "%" : cop(n);
 const base = "rounded-lg border border-[#c8d5cd] bg-white px-3 py-2 text-sm text-[#192c27] focus-visible:outline-2";
 const files = new Map<string, Geometry>();
 
-export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: Props) {
+export function TerritoryMap({ demo, signals, rows, summary, source, scope = "27", onSelect }: Props) {
   const [layer, setLayer] = useState("co");
   const [metric, setMetric] = useState<Metric>("amount");
   const [active, setActive] = useState("");
@@ -45,7 +47,7 @@ export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: 
       const dept = p.get("mapa");
       const city = p.get("divipola") || "";
       const m = p.get("capa");
-      setLayer(dept && /^\d{2}$/.test(dept) ? dept : dept === "co" ? "co" : p.has("municipio") ? scope ?? "co" : "co");
+      setLayer(m === "4w" && !dept && demo?.executionCode ? demo.executionCode.slice(0, 2) : dept && /^\d{2}$/.test(dept) ? dept : dept === "co" ? "co" : p.has("municipio") ? scope ?? "co" : "co");
       setActive(/^\d{5}$/.test(city) ? city : "");
       setFilter(key(p.get("municipio")));
       setMetric(m && Object.hasOwn(metrics, m) ? m as Metric : "amount");
@@ -54,7 +56,7 @@ export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: 
     sync();
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, [scope]);
+  }, [scope, demo?.executionCode]);
 
   useEffect(() => {
     if (!needed) return;
@@ -76,12 +78,16 @@ export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: 
 
   const geo = loaded?.layer === layer ? loaded.geo : undefined;
   const national = layer === "co";
-  const data = useMemo(() => mapValues(geo?.features ?? [], rows, summary, layer, scope), [geo, rows, summary, layer, scope]);
+  const procurement = useMemo(() => mapValues(geo?.features ?? [], rows, summary, layer, scope), [geo, rows, summary, layer, scope]);
+  const simulated = metric === "4w";
+  const evidenceLayer = metric === "signals";
+  const data = useMemo(() => mapLayer(metric, geo?.features ?? [], procurement, signals, demo),
+    [geo, metric, procurement, signals, demo]);
   const max = Math.max(0, ...Array.from(data.values(), d => d[metric] ?? 0));
   const names = (geo?.features ?? []).filter(s => key(s.name).includes(key(q)) || s.code.startsWith(q.trim()))
     .sort((a, b) => (data.get(b.code)?.[metric] ?? -1) - (data.get(a.code)?.[metric] ?? -1) || a.name.localeCompare(b.name, "es"));
   const selected = geo?.features.find(s => s.code === active)
-    ?? geo?.features.find(s => !national && filter && key(s.name) === filter) ?? names[0];
+    ?? geo?.features.find(s => !national && !simulated && filter && key(s.name) === filter) ?? names[0];
   const detail = geo?.features.find(s => s.code === hover) ?? selected;
   const value = detail && data.get(detail.code);
   const current = files.get("co")?.features.find(s => s.code === layer);
@@ -94,6 +100,12 @@ export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: 
     url.searchParams.set("capa", mode);
     history.pushState(null, "", url);
     setQ(""); setActive(city); setHover(""); setZoom(false); setLayer(dept); setMetric(mode);
+  }
+  function switchMetric(mode: Metric) {
+    if (mode === "4w" && demo?.executionCode) return navigate(demo.executionCode.slice(0, 2), demo.executionCode, mode);
+    if (mode === "signals") return signals?.municipality
+      ? navigate(signals.department, signals.municipality, mode) : navigate("co", "", mode);
+    navigate(layer, simulated ? "" : active, mode);
   }
   function choose(s: Shape) {
     if (national) navigate(s.code); else navigate(layer, s.code);
@@ -114,10 +126,21 @@ export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: 
       {!national && <Button variant="outline" className={base} type="button" onClick={() => navigate(layer)}>{title}</Button>}
       {national && <Button variant="outline" className={base} type="button" onClick={() => navigate("27")}>Ver Chocó</Button>}
       {!national && selected && <Button variant="outline" type="button" className={base} onClick={() => setZoom(!zoom)}>{zoom ? "Ver departamento" : "Acercar"}</Button>}
-      <select aria-label="Capa del mapa" className={base + " min-w-0 max-w-full sm:ml-auto"} value={metric} onChange={e => navigate(layer, active, e.target.value as Metric)}>
+      {demo && <Button variant="outline" type="button" className={base} onClick={() => switchMetric(simulated ? "amount" : "4w")}>
+        {simulated ? "Salir de simulación" : "Simular 4W"}
+      </Button>}
+      <select aria-label="Capa del mapa" className={base + " min-w-0 max-w-full sm:ml-auto"} value={metric} onChange={e => switchMetric(e.target.value as Metric)}>
         {Object.entries(metrics).map(([m, text]) => <option key={m} value={m}>{text}</option>)}
       </select>
     </div>
+    {simulated && <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+      <strong>SIMULACIÓN 4W · Agua · Octubre de 2026.</strong> Cantidades ficticias, independientes de SECOP y de los filtros de compra.
+      {demo?.executionCode && <Button variant="link" type="button" onClick={() => switchMetric("4w")}>Ver Quibdó</Button>}
+    </div>}
+    {evidenceLayer && <p className="text-sm text-soft">Porcentaje del peso de señales que se pudo evaluar en los expedientes destacados, no un puntaje de riesgo.
+      {!national && !signals?.municipality && " Sin desglose municipal verificable en esta consulta."}
+      {!signals && " Sin evidencia disponible en la muestra filtrada."}
+      {!signals && source !== "clickhouse-demo" && <>{" "}<Link prefetch={false} className="underline" href="/?emergencia=1&capa=signals&mapa=co#explorar">Consultar solo menciones de emergencia en Chocó</Link>.</>}</p>}
     <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(230px,1fr)]">
       <div className="rounded-2xl border border-[#d4dfd7] bg-[#f1f5ef] p-3">
         {geo ? <div className="relative h-80 w-full sm:h-[390px]">
@@ -157,10 +180,23 @@ export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: 
           <div className="text-xs opacity-85">{detail ? "DANE " + detail.code : "DIVIPOLA 2025"}</div>
           <p className="mt-1 text-lg font-medium">{detail ? label(detail) : "Colombia"}</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums">{fmt(value?.[metric],metric)}</p>
-          <p className="mt-1 text-xs opacity-90">{value ? number(value.contracts) + " contratos · " + cop(value.amount)
-              : "Sin cobertura en este corte. El gris no representa cero."}</p>
+          {simulated && <strong className="text-xs">SIMULACIÓN · Brecha de agua</strong>}
+          {!value ? <p className="mt-1 text-xs opacity-90">Sin cobertura en este corte. El gris no representa cero.</p>
+            : simulated && demo ? <p className="mt-1 text-sm">La ONG entregó {demo.delivered} de {demo.required} L. La alcaldía propone {demo.proposal} L.
+              {" "}Quedan {demo.gap} L por cubrir. La propuesta no cuenta como entrega.</p>
+            : evidenceLayer && signals ? <p className="mt-1 text-sm">
+              Peso evaluado: {signals.evaluated} de {signals.applicable}. Hay evidencia en {signals.withEvidence} de {signals.sample} expedientes destacados.
+            </p>
+            : value.contracts != null && value.amount != null && <p className="mt-1 text-xs opacity-90">
+              {number(value.contracts)} contratos · {cop(value.amount)}</p>}
           {value?.population ? <p className="mt-1 text-xs">Población: {number(value.population)} · IPM: {fmt(value.ipm,"ipm")}</p> : null}
         </div>
+        {simulated && demo && selected?.code === demo.executionCode && <details className="rounded-lg border border-line p-3 text-sm">
+          <summary className="cursor-pointer font-medium">Revisar la propuesta simulada</summary>
+          <p className="mt-2">{demo.reason}</p>
+          <p>Proponer {demo.gap} L en vez de {demo.proposal} L. {demo.revised}</p>
+        </details>}
+        {evidenceLayer && <a className="block text-sm underline" href="#hallazgos">Revisar expedientes destacados</a>}
         {!national && selected && data.get(selected.code)?.contracts ? <Button variant="outline" type="button" className={base + " w-full font-medium"} onClick={() => evidence(selected)}>
           Ver evidencia · {label(selected)}
         </Button> : null}
@@ -175,9 +211,9 @@ export function TerritoryMap({ rows, summary, source, scope = "27", onSelect }: 
       </div>
     </div>
     <p className="text-xs leading-5 text-[#496158]">
-      {source === "clickhouse-demo" ? "Simulación. " : ""}Sede de la entidad, no lugar de ejecución. {scope === "27" ? "Datos disponibles: Chocó. " : ""}
+      {!simulated && <>{source === "clickhouse-demo" ? "Simulación. " : ""}Sede de la entidad, no lugar de ejecución. {scope === "27" ? "Datos disponibles: Chocó. " : ""}
       {summary.first_date && summary.last_date ? "Firmas: " + summary.first_date + " a " + summary.last_date + ". " : ""}
-      El IPM es municipal, no un promedio departamental. Límites simplificados: <a className="underline" href="https://geoportal.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/MapServer">MGN 2025</a>, Departamento Administrativo Nacional de Estadística - DANE: <a className="underline" href="https://www.dane.gov.co/">www.dane.gov.co</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      El IPM es municipal, no un promedio departamental. </>}Límites simplificados: <a className="underline" href="https://geoportal.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/MapServer">MGN 2025</a>, Departamento Administrativo Nacional de Estadística - DANE: <a className="underline" href="https://www.dane.gov.co/">www.dane.gov.co</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
     </p>
     <noscript>Consulta las cifras por municipio en la tabla territorial del observatorio.</noscript>
   </section>;

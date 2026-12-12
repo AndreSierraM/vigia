@@ -1,4 +1,5 @@
 import { toSearch, type Filters } from "./filters";
+import { publicTerm } from "./search-terms";
 import { key } from "./territory";
 import type { Facets, Stats } from "./queries";
 
@@ -9,9 +10,11 @@ export function usesSharedCroma() {
 // Only transmit the four public filters. Never proxy arbitrary URLs, headers or credentials.
 export async function publicStats(filters: Filters): Promise<Stats> {
   const endpoint = new URL("https://clickhouse.usecroma.com/api/stats");
-  endpoint.search = toSearch({ ...filters, municipality: key(filters.municipality) });
+  const q = publicTerm(filters.q);
+  if (q === null) throw Error("Filtro público no admitido.");
+  endpoint.search = toSearch({ ...filters, q, municipality: key(filters.municipality) });
   const response = await fetch(endpoint, {
-    next: { revalidate: 3600 },
+    cache: "no-store", // Only minimized aggregates enter the bounded server cache.
     redirect: "error",
     signal: AbortSignal.timeout(6000),
   });
@@ -24,12 +27,12 @@ export async function publicStats(filters: Filters): Promise<Stats> {
   return data;
 }
 
-export async function publicDashboard(filters: Filters): Promise<{ data: Stats; facets: Facets }> {
-  const current = publicStats(filters);
+export async function publicDashboard<T extends Stats>(filters: Filters, read: (filters:Filters) => Promise<T>): Promise<{ data: T; facets: Facets }> {
+  const current = read(filters);
   const [data, byMunicipality, byKind] = await Promise.all([
     current,
-    filters.municipality ? publicStats({ ...filters, municipality: "" }) : current,
-    filters.kind ? publicStats({ ...filters, kind: "" }) : current,
+    filters.municipality ? read({ ...filters, municipality: "" }).catch(() => current) : current,
+    filters.kind ? read({ ...filters, kind: "" }).catch(() => current) : current,
   ]);
 
   const municipalities = byMunicipality.municipalities

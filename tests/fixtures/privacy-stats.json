@@ -1,0 +1,13 @@
+{
+  "timing":{"queries":6,"rows_read":11,"milliseconds":1,"credentials":"PRIVATE_FIXTURE"},
+  "summary":{"contracts":1,"amount":100000,"emergency_contracts":1,"emergency_amount":100000,"direct_amount":100000,
+    "providers":1,"entities":1,"first_date":"2026-08-12","last_date":"2026-08-12","email":"PRIVATE_FIXTURE"},
+  "weeks":[{"week":"2026-08-10","amount":100000,"contracts":1,"emergency_amount":100000,"invoice":"PRIVATE_FIXTURE"}],
+  "modalities":[{"kind":"Contratación directa","amount":100000,"contracts":1,"rut":"PRIVATE_FIXTURE"}],
+  "municipalities":[{"name":"Quibdó","population":100000,"dwellings_without_water":30,"ipm":null,"contracts":1,"amount":100000,
+    "emergency_amount":100000,"amount_per_person":1,"contact":"PRIVATE_FIXTURE"}],
+  "providers":[{"provider_name":"PRIVATE_FIXTURE","provider_document":"000000099","contracts":1,"entities":1,"amount":100000}],
+  "largest":[{"id":"secop_ii:CO1.PCCNTR.00001","sign_date":"2026-08-12","entity":"Entidad de prueba",
+    "provider":"PRIVATE_FIXTURE","object":"Agua potable de prueba para el sismo. Contacto: prueba@example.invalid","kind":"Contratación directa",
+    "value":100000,"is_emergency":true,"url":"https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.00001&token=PRIVATE_FIXTURE#PRIVATE_FIXTURE"}]
+}

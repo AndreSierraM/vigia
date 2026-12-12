@@ -44,7 +44,7 @@ test("Las rutas públicas minimizan el expediente y no reenvían filtros privado
   assert.equal(row.record.url,"");
   assert.doesNotMatch(JSON.stringify(row),/NOMBRE_PRIVADO|provider_document|219321000|123456789|example.org/);
   assert.equal((await passport(req("id=unknown"))).status,404);
-  assert.deepEqual(requests.map(url=>new URL(url).search),["?municipio=QUIBDO","?municipio=QUIBDO",""]);
+  assert.deepEqual(requests.map(url=>new URL(url).search),["?municipio=QUIBDO",""]);
 });
 
 test("Un fallo de la fuente no se disfraza de muestra vacía ni divulga excepciones", async t => {

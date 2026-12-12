@@ -1,0 +1,1323 @@
+{
+  "": {
+    "capturedAt": "2026-12-12T21:50:53+00:00",
+    "data": {
+      "largest": [
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10216115",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-25",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11099894&isFromPublicArea=True",
+          "value": 32433527828
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9778454",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-14",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10578967&isFromPublicArea=True",
+          "value": 8896857687.33
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10248403",
+          "is_emergency": false,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-12-01",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11311816&isFromPublicArea=True",
+          "value": 8865756205
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14857610-13780195",
+          "is_emergency": false,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-10-07",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14857610",
+          "value": 8000000000
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-4-14748198-13707397",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-13",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-4-14748198",
+          "value": 6199392527
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10177643",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-12",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11124132&isFromPublicArea=True",
+          "value": 4670000000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10214754",
+          "is_emergency": false,
+          "kind": "Selección abreviada",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-23",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11131841&isFromPublicArea=True",
+          "value": 3949521882
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10187421",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-18",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11101352&isFromPublicArea=True",
+          "value": 3733854267
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14838075-13763480",
+          "is_emergency": false,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-10-20",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14838075",
+          "value": 3626700000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10009909",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-09-30",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10980235&isFromPublicArea=True",
+          "value": 3500326285
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14861237-13783234",
+          "is_emergency": false,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-12-07",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14861237",
+          "value": 3461463583
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10167723",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-17",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11124128&isFromPublicArea=True",
+          "value": 3457921484
+        }
+      ],
+      "modalities": [
+        {
+          "amount": 120396023675.42,
+          "contracts": 203,
+          "kind": "Régimen especial"
+        },
+        {
+          "amount": 46002815219.65,
+          "contracts": 1044,
+          "kind": "Contratación directa"
+        },
+        {
+          "amount": 13864900209,
+          "contracts": 32,
+          "kind": "Selección abreviada"
+        },
+        {
+          "amount": 11580874347,
+          "contracts": 4,
+          "kind": "Licitación pública"
+        },
+        {
+          "amount": 7211580759.6,
+          "contracts": 186,
+          "kind": "Mínima cuantía"
+        },
+        {
+          "amount": 1315577757,
+          "contracts": 3,
+          "kind": "Otra"
+        },
+        {
+          "amount": 1140994564,
+          "contracts": 8,
+          "kind": "Concurso de méritos"
+        }
+      ],
+      "municipalities": [
+        {
+          "amount": 109373738515.72,
+          "amount_per_person": 906319.5627716504,
+          "contracts": 822,
+          "dwellings_without_water": 26231,
+          "emergency_amount": 1821056864,
+          "ipm": 44.4,
+          "name": "QUIBDÓ",
+          "population": 120679
+        },
+        {
+          "amount": 30008752641.3,
+          "amount_per_person": null,
+          "contracts": 158,
+          "dwellings_without_water": 0,
+          "emergency_amount": 144824664,
+          "ipm": null,
+          "name": "Sin municipio",
+          "population": 0
+        },
+        {
+          "amount": 14489479833,
+          "amount_per_person": 1182718.1318259733,
+          "contracts": 26,
+          "dwellings_without_water": 2592,
+          "emergency_amount": 0,
+          "ipm": 53.2,
+          "name": "CONDOTO",
+          "population": 12251
+        },
+        {
+          "amount": 8044026618,
+          "amount_per_person": 854202.6779229054,
+          "contracts": 3,
+          "dwellings_without_water": 444,
+          "emergency_amount": 0,
+          "ipm": 46.6,
+          "name": "BAHÍA SOLANO",
+          "population": 9417
+        },
+        {
+          "amount": 5839183590,
+          "amount_per_person": 1246889.5131326073,
+          "contracts": 39,
+          "dwellings_without_water": 1035,
+          "emergency_amount": 0,
+          "ipm": 55.9,
+          "name": "CÉRTEGUI",
+          "population": 4683
+        },
+        {
+          "amount": 5443125965,
+          "amount_per_person": 293256.0726792737,
+          "contracts": 4,
+          "dwellings_without_water": 2771,
+          "emergency_amount": 0,
+          "ipm": 80.4,
+          "name": "BAJO BAUDÓ",
+          "population": 18561
+        },
+        {
+          "amount": 4627036333,
+          "amount_per_person": 95883.2155542201,
+          "contracts": 16,
+          "dwellings_without_water": 10327,
+          "emergency_amount": 698000000,
+          "ipm": 70.9,
+          "name": "RIOSUCIO",
+          "population": 48257
+        },
+        {
+          "amount": 3897266786,
+          "amount_per_person": 229250.9874117647,
+          "contracts": 4,
+          "dwellings_without_water": 3357,
+          "emergency_amount": 0,
+          "ipm": 59.9,
+          "name": "TADÓ",
+          "population": 17000
+        },
+        {
+          "amount": 2711006776.65,
+          "amount_per_person": 96521.76368604694,
+          "contracts": 109,
+          "dwellings_without_water": 8009,
+          "emergency_amount": 635431598.65,
+          "ipm": 55.1,
+          "name": "ISTMINA",
+          "population": 28087
+        },
+        {
+          "amount": 2675140431,
+          "amount_per_person": 294846.29461038247,
+          "contracts": 6,
+          "dwellings_without_water": 2380,
+          "emergency_amount": 198000000,
+          "ipm": 69.7,
+          "name": "MEDIO SAN JUAN",
+          "population": 9073
+        },
+        {
+          "amount": 2332903026,
+          "amount_per_person": 295304.1805063291,
+          "contracts": 31,
+          "dwellings_without_water": 899,
+          "emergency_amount": 0,
+          "ipm": 54,
+          "name": "EL CARMEN DE ATRATO",
+          "population": 7900
+        },
+        {
+          "amount": 2126295671,
+          "amount_per_person": 175799.5594047127,
+          "contracts": 46,
+          "dwellings_without_water": 1483,
+          "emergency_amount": 59418000,
+          "ipm": 51.4,
+          "name": "ACANDÍ",
+          "population": 12095
+        },
+        {
+          "amount": 1794074118,
+          "amount_per_person": null,
+          "contracts": 21,
+          "dwellings_without_water": 0,
+          "emergency_amount": 0,
+          "ipm": null,
+          "name": "Belén de Bajirá",
+          "population": 0
+        },
+        {
+          "amount": 1596917942,
+          "amount_per_person": 338258.40754077525,
+          "contracts": 42,
+          "dwellings_without_water": 619,
+          "emergency_amount": 365498335,
+          "ipm": 59.1,
+          "name": "SAN JOSÉ DEL PALMAR",
+          "population": 4721
+        },
+        {
+          "amount": 1147565000,
+          "amount_per_person": 279348.83154819865,
+          "contracts": 17,
+          "dwellings_without_water": 340,
+          "emergency_amount": 0,
+          "ipm": 71.8,
+          "name": "JURADÓ",
+          "population": 4108
+        },
+        {
+          "amount": 1147529141,
+          "amount_per_person": 99104.33897573192,
+          "contracts": 45,
+          "dwellings_without_water": 2278,
+          "emergency_amount": 0,
+          "ipm": 83.1,
+          "name": "EL LITORAL DEL SAN JUAN",
+          "population": 11579
+        },
+        {
+          "amount": 1100771776,
+          "amount_per_person": 90286.39895013123,
+          "contracts": 29,
+          "dwellings_without_water": 1575,
+          "emergency_amount": 0,
+          "ipm": 63.4,
+          "name": "UNGUÍA",
+          "population": 12192
+        },
+        {
+          "amount": 824089333,
+          "amount_per_person": 103347.04451968899,
+          "contracts": 14,
+          "dwellings_without_water": 1435,
+          "emergency_amount": 273823350,
+          "ipm": 66.8,
+          "name": "RÍO QUITO",
+          "population": 7974
+        },
+        {
+          "amount": 550100000,
+          "amount_per_person": 46099.05304617447,
+          "contracts": 22,
+          "dwellings_without_water": 2234,
+          "emergency_amount": 0,
+          "ipm": 77.1,
+          "name": "BOJAYÁ",
+          "population": 11933
+        },
+        {
+          "amount": 542271374,
+          "amount_per_person": 82287.006676783,
+          "contracts": 5,
+          "dwellings_without_water": 1594,
+          "emergency_amount": 542271374,
+          "ipm": 57.4,
+          "name": "UNIÓN PANAMERICANA",
+          "population": 6590
+        },
+        {
+          "amount": 490376000,
+          "amount_per_person": 88852.3283203479,
+          "contracts": 9,
+          "dwellings_without_water": 848,
+          "emergency_amount": 393376000,
+          "ipm": 61.5,
+          "name": "ATRATO",
+          "population": 5519
+        },
+        {
+          "amount": 341338155,
+          "amount_per_person": 25880.518234892712,
+          "contracts": 7,
+          "dwellings_without_water": 3127,
+          "emergency_amount": 0,
+          "ipm": 77.8,
+          "name": "CARMEN DEL DARIÉN",
+          "population": 13189
+        },
+        {
+          "amount": 211275189,
+          "amount_per_person": 20835.8174556213,
+          "contracts": 2,
+          "dwellings_without_water": 2643,
+          "emergency_amount": 199275189,
+          "ipm": 76.6,
+          "name": "MEDIO ATRATO",
+          "population": 10140
+        },
+        {
+          "amount": 114502401,
+          "amount_per_person": 10819.465274496835,
+          "contracts": 1,
+          "dwellings_without_water": 2059,
+          "emergency_amount": 0,
+          "ipm": 81,
+          "name": "BAGADÓ",
+          "population": 10583
+        },
+        {
+          "amount": 48999916,
+          "amount_per_person": 5488.341845878136,
+          "contracts": 1,
+          "dwellings_without_water": 1915,
+          "emergency_amount": 0,
+          "ipm": 74.4,
+          "name": "LLORÓ",
+          "population": 8928
+        },
+        {
+          "amount": 35000000,
+          "amount_per_person": 2607.4647992252103,
+          "contracts": 1,
+          "dwellings_without_water": 2973,
+          "emergency_amount": 0,
+          "ipm": 80.2,
+          "name": "MEDIO BAUDÓ",
+          "population": 13423
+        },
+        {
+          "amount": 0,
+          "amount_per_person": 0,
+          "contracts": 0,
+          "dwellings_without_water": 4235,
+          "emergency_amount": 0,
+          "ipm": 90.6,
+          "name": "ALTO BAUDÓ",
+          "population": 23954
+        },
+        {
+          "amount": 0,
+          "amount_per_person": 0,
+          "contracts": 0,
+          "dwellings_without_water": 1679,
+          "emergency_amount": 0,
+          "ipm": 60.1,
+          "name": "NÓVITA",
+          "population": 8164
+        },
+        {
+          "amount": 0,
+          "amount_per_person": 0,
+          "contracts": 0,
+          "dwellings_without_water": 1121,
+          "emergency_amount": 0,
+          "ipm": 60.2,
+          "name": "EL CANTÓN DEL SAN PABLO",
+          "population": 5663
+        },
+        {
+          "amount": 0,
+          "amount_per_person": 0,
+          "contracts": 0,
+          "dwellings_without_water": 273,
+          "emergency_amount": 0,
+          "ipm": 75.1,
+          "name": "RÍO IRÓ",
+          "population": 4525
+        },
+        {
+          "amount": 0,
+          "amount_per_person": 0,
+          "contracts": 0,
+          "dwellings_without_water": 337,
+          "emergency_amount": 0,
+          "ipm": 72.9,
+          "name": "NUQUÍ",
+          "population": 3456
+        },
+        {
+          "amount": 0,
+          "amount_per_person": 0,
+          "contracts": 0,
+          "dwellings_without_water": 750,
+          "emergency_amount": 0,
+          "ipm": 69.7,
+          "name": "SIPÍ",
+          "population": 2768
+        }
+      ],
+      "providers": [],
+      "summary": {
+        "amount": 201512766531.67,
+        "contracts": 1480,
+        "direct_amount": 46002815219.65,
+        "emergency_amount": 5330975374.65,
+        "emergency_contracts": 46,
+        "entities": 50,
+        "first_date": "2026-08-10",
+        "last_date": "2026-12-09",
+        "providers": 1253
+      },
+      "timing": {
+        "milliseconds": 46,
+        "queries": 6,
+        "rows_read": 10390
+      },
+      "weeks": [
+        {
+          "amount": 22722651517.72,
+          "contracts": 96,
+          "emergency_amount": 1091367374,
+          "week": "2026-08-10"
+        },
+        {
+          "amount": 3435978935,
+          "contracts": 124,
+          "emergency_amount": 242278035,
+          "week": "2026-08-17"
+        },
+        {
+          "amount": 4366049574,
+          "contracts": 70,
+          "emergency_amount": 603499946,
+          "week": "2026-08-24"
+        },
+        {
+          "amount": 5177472811,
+          "contracts": 122,
+          "emergency_amount": 1169960400,
+          "week": "2026-08-31"
+        },
+        {
+          "amount": 7625518172,
+          "contracts": 71,
+          "emergency_amount": 205474167,
+          "week": "2026-09-07"
+        },
+        {
+          "amount": 4751680677,
+          "contracts": 57,
+          "emergency_amount": 48179969,
+          "week": "2026-09-14"
+        },
+        {
+          "amount": 4083254521,
+          "contracts": 49,
+          "emergency_amount": 120884459,
+          "week": "2026-09-21"
+        },
+        {
+          "amount": 12576011730.5,
+          "contracts": 105,
+          "emergency_amount": 80000000,
+          "week": "2026-09-28"
+        },
+        {
+          "amount": 13000389430.65,
+          "contracts": 121,
+          "emergency_amount": 90431598.65,
+          "week": "2026-10-05"
+        },
+        {
+          "amount": 1910732278,
+          "contracts": 66,
+          "emergency_amount": 199275189,
+          "week": "2026-10-12"
+        },
+        {
+          "amount": 8974498848,
+          "contracts": 85,
+          "emergency_amount": 321339128,
+          "week": "2026-10-19"
+        },
+        {
+          "amount": 10424252466,
+          "contracts": 107,
+          "emergency_amount": 35148435,
+          "week": "2026-10-26"
+        },
+        {
+          "amount": 14820149935.7,
+          "contracts": 115,
+          "emergency_amount": 767718674,
+          "week": "2026-11-02"
+        },
+        {
+          "amount": 8609149206.1,
+          "contracts": 78,
+          "emergency_amount": 0,
+          "week": "2026-11-09"
+        },
+        {
+          "amount": 12337178830,
+          "contracts": 69,
+          "emergency_amount": 179418000,
+          "week": "2026-11-16"
+        },
+        {
+          "amount": 46766345558,
+          "contracts": 74,
+          "emergency_amount": 46000000,
+          "week": "2026-11-23"
+        },
+        {
+          "amount": 14617576076,
+          "contracts": 66,
+          "emergency_amount": 130000000,
+          "week": "2026-11-30"
+        },
+        {
+          "amount": 5313875965,
+          "contracts": 5,
+          "emergency_amount": 0,
+          "week": "2026-12-07"
+        }
+      ]
+    },
+    "origin": "https://clickhouse.usecroma.com/api/stats"
+  },
+  "emergencia=1": {
+    "capturedAt": "2026-12-12T21:50:53+00:00",
+    "data": {
+      "largest": [
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9900663",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-09-03",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10833607&isFromPublicArea=True",
+          "value": 1169960400
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14850589-13777914",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-04",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14850589",
+          "value": 698000000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9851042",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-26",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10761898&isFromPublicArea=True",
+          "value": 499999946
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14821209-13745830",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-11",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14821209",
+          "value": 261697250
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10089275",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-10-19",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11087562&isFromPublicArea=True",
+          "value": 249594550
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14844690-13775179",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-10-16",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14844690",
+          "value": 199275189
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14808607-13733404",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-13",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14808607",
+          "value": 181676000
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-12-14821017-13744813",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-12",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-12-14821017",
+          "value": 161400000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9924077",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-09-10",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10866504&isFromPublicArea=True",
+          "value": 150000000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10236930",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-12-02",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11295103&isFromPublicArea=True",
+          "value": 130000000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10201884",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-19",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11249531&isFromPublicArea=True",
+          "value": 120000000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9826228",
+          "is_emergency": true,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-19",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10729036&isFromPublicArea=True",
+          "value": 100000000
+        }
+      ],
+      "modalities": [
+        {
+          "amount": 5094560614.65,
+          "contracts": 40,
+          "kind": "Contratación directa"
+        },
+        {
+          "amount": 172622902,
+          "contracts": 5,
+          "kind": "Mínima cuantía"
+        },
+        {
+          "amount": 63791858,
+          "contracts": 1,
+          "kind": "Régimen especial"
+        }
+      ],
+      "municipalities": [
+        {
+          "amount": 1821056864,
+          "amount_per_person": 15090.089112438784,
+          "contracts": 9,
+          "dwellings_without_water": 26231,
+          "emergency_amount": 1821056864,
+          "ipm": 44.4,
+          "name": "QUIBDÓ",
+          "population": 120679
+        },
+        {
+          "amount": 698000000,
+          "amount_per_person": 14464.222807053899,
+          "contracts": 1,
+          "dwellings_without_water": 10327,
+          "emergency_amount": 698000000,
+          "ipm": 70.9,
+          "name": "RIOSUCIO",
+          "population": 48257
+        },
+        {
+          "amount": 635431598.65,
+          "amount_per_person": 22623.69062733649,
+          "contracts": 6,
+          "dwellings_without_water": 8009,
+          "emergency_amount": 635431598.65,
+          "ipm": 55.1,
+          "name": "ISTMINA",
+          "population": 28087
+        },
+        {
+          "amount": 542271374,
+          "amount_per_person": 82287.006676783,
+          "contracts": 5,
+          "dwellings_without_water": 1594,
+          "emergency_amount": 542271374,
+          "ipm": 57.4,
+          "name": "UNIÓN PANAMERICANA",
+          "population": 6590
+        },
+        {
+          "amount": 393376000,
+          "amount_per_person": 71276.68055807211,
+          "contracts": 4,
+          "dwellings_without_water": 848,
+          "emergency_amount": 393376000,
+          "ipm": 61.5,
+          "name": "ATRATO",
+          "population": 5519
+        },
+        {
+          "amount": 365498335,
+          "amount_per_person": 77419.6854479983,
+          "contracts": 7,
+          "dwellings_without_water": 619,
+          "emergency_amount": 365498335,
+          "ipm": 59.1,
+          "name": "SAN JOSÉ DEL PALMAR",
+          "population": 4721
+        },
+        {
+          "amount": 273823350,
+          "amount_per_person": 34339.52219714071,
+          "contracts": 2,
+          "dwellings_without_water": 1435,
+          "emergency_amount": 273823350,
+          "ipm": 66.8,
+          "name": "RÍO QUITO",
+          "population": 7974
+        },
+        {
+          "amount": 199275189,
+          "amount_per_person": 19652.38550295858,
+          "contracts": 1,
+          "dwellings_without_water": 2643,
+          "emergency_amount": 199275189,
+          "ipm": 76.6,
+          "name": "MEDIO ATRATO",
+          "population": 10140
+        },
+        {
+          "amount": 198000000,
+          "amount_per_person": 21822.99129284691,
+          "contracts": 3,
+          "dwellings_without_water": 2380,
+          "emergency_amount": 198000000,
+          "ipm": 69.7,
+          "name": "MEDIO SAN JUAN",
+          "population": 9073
+        },
+        {
+          "amount": 144824664,
+          "amount_per_person": null,
+          "contracts": 6,
+          "dwellings_without_water": 0,
+          "emergency_amount": 144824664,
+          "ipm": null,
+          "name": "Sin municipio",
+          "population": 0
+        },
+        {
+          "amount": 59418000,
+          "amount_per_person": 4912.608515915667,
+          "contracts": 2,
+          "dwellings_without_water": 1483,
+          "emergency_amount": 59418000,
+          "ipm": 51.4,
+          "name": "ACANDÍ",
+          "population": 12095
+        }
+      ],
+      "providers": [],
+      "summary": {
+        "amount": 5330975374.65,
+        "contracts": 46,
+        "direct_amount": 5094560614.65,
+        "emergency_amount": 5330975374.65,
+        "emergency_contracts": 46,
+        "entities": 13,
+        "first_date": "2026-08-11",
+        "last_date": "2026-12-02",
+        "providers": 37
+      },
+      "timing": {
+        "milliseconds": 19,
+        "queries": 6,
+        "rows_read": 10390
+      },
+      "weeks": [
+        {
+          "amount": 1091367374,
+          "contracts": 11,
+          "emergency_amount": 1091367374,
+          "week": "2026-08-10"
+        },
+        {
+          "amount": 242278035,
+          "contracts": 4,
+          "emergency_amount": 242278035,
+          "week": "2026-08-17"
+        },
+        {
+          "amount": 603499946,
+          "contracts": 3,
+          "emergency_amount": 603499946,
+          "week": "2026-08-24"
+        },
+        {
+          "amount": 1169960400,
+          "contracts": 1,
+          "emergency_amount": 1169960400,
+          "week": "2026-08-31"
+        },
+        {
+          "amount": 205474167,
+          "contracts": 3,
+          "emergency_amount": 205474167,
+          "week": "2026-09-07"
+        },
+        {
+          "amount": 48179969,
+          "contracts": 2,
+          "emergency_amount": 48179969,
+          "week": "2026-09-14"
+        },
+        {
+          "amount": 120884459,
+          "contracts": 4,
+          "emergency_amount": 120884459,
+          "week": "2026-09-21"
+        },
+        {
+          "amount": 80000000,
+          "contracts": 1,
+          "emergency_amount": 80000000,
+          "week": "2026-09-28"
+        },
+        {
+          "amount": 90431598.65,
+          "contracts": 1,
+          "emergency_amount": 90431598.65,
+          "week": "2026-10-05"
+        },
+        {
+          "amount": 199275189,
+          "contracts": 1,
+          "emergency_amount": 199275189,
+          "week": "2026-10-12"
+        },
+        {
+          "amount": 321339128,
+          "contracts": 3,
+          "emergency_amount": 321339128,
+          "week": "2026-10-19"
+        },
+        {
+          "amount": 35148435,
+          "contracts": 1,
+          "emergency_amount": 35148435,
+          "week": "2026-10-26"
+        },
+        {
+          "amount": 767718674,
+          "contracts": 5,
+          "emergency_amount": 767718674,
+          "week": "2026-11-02"
+        },
+        {
+          "amount": 0,
+          "contracts": 0,
+          "emergency_amount": 0,
+          "week": "2026-11-09"
+        },
+        {
+          "amount": 179418000,
+          "contracts": 3,
+          "emergency_amount": 179418000,
+          "week": "2026-11-16"
+        },
+        {
+          "amount": 46000000,
+          "contracts": 2,
+          "emergency_amount": 46000000,
+          "week": "2026-11-23"
+        },
+        {
+          "amount": 130000000,
+          "contracts": 1,
+          "emergency_amount": 130000000,
+          "week": "2026-11-30"
+        }
+      ]
+    },
+    "origin": "https://clickhouse.usecroma.com/api/stats?emergencia=1"
+  },
+  "municipio=QUIBDO": {
+    "capturedAt": "2026-12-12T21:52:37+00:00",
+    "data": {
+      "largest": [
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10216115",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-25",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11099894&isFromPublicArea=True",
+          "value": 32433527828
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9778454",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-14",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10578967&isFromPublicArea=True",
+          "value": 8896857687.33
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10248403",
+          "is_emergency": false,
+          "kind": "Contratación directa",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-12-01",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11311816&isFromPublicArea=True",
+          "value": 8865756205
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-4-14748198-13707397",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-08-13",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-4-14748198",
+          "value": 6199392527
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10177643",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-12",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11124132&isFromPublicArea=True",
+          "value": 4670000000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10214754",
+          "is_emergency": false,
+          "kind": "Selección abreviada",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-23",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11131841&isFromPublicArea=True",
+          "value": 3949521882
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.10167723",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-17",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11124128&isFromPublicArea=True",
+          "value": 3457921484
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-21-55571-13784439",
+          "is_emergency": false,
+          "kind": "Licitación pública",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-12-04",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-21-55571",
+          "value": 3310823780
+        },
+        {
+          "entity": "",
+          "id": "secop_i:26-21-55443-13781293",
+          "is_emergency": false,
+          "kind": "Licitación pública",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-11-25",
+          "url": "https://www.contratos.gov.co/consultas/detalleProceso.do?numConstancia=26-21-55443",
+          "value": 3148594309
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9907404",
+          "is_emergency": false,
+          "kind": "Licitación pública",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-09-08",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10649279&isFromPublicArea=True",
+          "value": 2703315827
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9965284",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-09-21",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10906486&isFromPublicArea=True",
+          "value": 1500000000
+        },
+        {
+          "entity": "",
+          "id": "secop_ii:CO1.PCCNTR.9933534",
+          "is_emergency": false,
+          "kind": "Régimen especial",
+          "object": "",
+          "provider": "",
+          "sign_date": "2026-09-14",
+          "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10808213&isFromPublicArea=True",
+          "value": 1416341274
+        }
+      ],
+      "modalities": [
+        {
+          "amount": 68870909572.72,
+          "contracts": 69,
+          "kind": "Régimen especial"
+        },
+        {
+          "amount": 18359485394,
+          "contracts": 677,
+          "kind": "Contratación directa"
+        },
+        {
+          "amount": 9494856898,
+          "contracts": 19,
+          "kind": "Selección abreviada"
+        },
+        {
+          "amount": 9162733916,
+          "contracts": 3,
+          "kind": "Licitación pública"
+        },
+        {
+          "amount": 2386411089,
+          "contracts": 47,
+          "kind": "Mínima cuantía"
+        },
+        {
+          "amount": 1099341646,
+          "contracts": 7,
+          "kind": "Concurso de méritos"
+        }
+      ],
+      "municipalities": [
+        {
+          "amount": 109373738515.72,
+          "amount_per_person": 906319.5627716504,
+          "contracts": 822,
+          "dwellings_without_water": 26231,
+          "emergency_amount": 1821056864,
+          "ipm": 44.4,
+          "name": "QUIBDÓ",
+          "population": 120679
+        }
+      ],
+      "providers": [],
+      "summary": {
+        "amount": 109373738515.72,
+        "contracts": 822,
+        "direct_amount": 18359485394,
+        "emergency_amount": 1821056864,
+        "emergency_contracts": 9,
+        "entities": 16,
+        "first_date": "2026-08-12",
+        "last_date": "2026-12-04",
+        "providers": 755
+      },
+      "timing": {
+        "milliseconds": 50,
+        "queries": 6,
+        "rows_read": 10390
+      },
+      "weeks": [
+        {
+          "amount": 17220171314.72,
+          "contracts": 20,
+          "emergency_amount": 0,
+          "week": "2026-08-10"
+        },
+        {
+          "amount": 1648631032,
+          "contracts": 47,
+          "emergency_amount": 0,
+          "week": "2026-08-17"
+        },
+        {
+          "amount": 2043495230,
+          "contracts": 43,
+          "emergency_amount": 499999946,
+          "week": "2026-08-24"
+        },
+        {
+          "amount": 2434772933,
+          "contracts": 74,
+          "emergency_amount": 1169960400,
+          "week": "2026-08-31"
+        },
+        {
+          "amount": 5304201477,
+          "contracts": 44,
+          "emergency_amount": 5339704,
+          "week": "2026-09-07"
+        },
+        {
+          "amount": 2446005634,
+          "contracts": 31,
+          "emergency_amount": 0,
+          "week": "2026-09-14"
+        },
+        {
+          "amount": 2812992292,
+          "contracts": 31,
+          "emergency_amount": 96655659,
+          "week": "2026-09-21"
+        },
+        {
+          "amount": 2233697769,
+          "contracts": 55,
+          "emergency_amount": 0,
+          "week": "2026-09-28"
+        },
+        {
+          "amount": 1942757706,
+          "contracts": 73,
+          "emergency_amount": 0,
+          "week": "2026-10-05"
+        },
+        {
+          "amount": 721424661,
+          "contracts": 39,
+          "emergency_amount": 0,
+          "week": "2026-10-12"
+        },
+        {
+          "amount": 2077250732,
+          "contracts": 58,
+          "emergency_amount": 7952720,
+          "week": "2026-10-19"
+        },
+        {
+          "amount": 1904451506,
+          "contracts": 61,
+          "emergency_amount": 35148435,
+          "week": "2026-10-26"
+        },
+        {
+          "amount": 1091261944,
+          "contracts": 33,
+          "emergency_amount": 0,
+          "week": "2026-11-02"
+        },
+        {
+          "amount": 7304230070,
+          "contracts": 65,
+          "emergency_amount": 0,
+          "week": "2026-11-09"
+        },
+        {
+          "amount": 4555399254,
+          "contracts": 45,
+          "emergency_amount": 0,
+          "week": "2026-11-16"
+        },
+        {
+          "amount": 40729401466,
+          "contracts": 53,
+          "emergency_amount": 6000000,
+          "week": "2026-11-23"
+        },
+        {
+          "amount": 12903593495,
+          "contracts": 50,
+          "emergency_amount": 0,
+          "week": "2026-11-30"
+        }
+      ]
+    },
+    "origin": "https://clickhouse.usecroma.com/api/stats?municipio=QUIBDO"
+  }
+}

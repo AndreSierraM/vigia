@@ -37,3 +37,41 @@ test("la demo de 100 cajas exige revisión y no usa contratos reales", () => {
   assert.equal(r.deviationBps, 3333);
   assert.ok(r.synthetic && pendingPriceReview(r));
 });
+
+test("recotización: exige soporte unitario localizable y no cuenta dos veces el mismo documento", () => {
+  // Fictional fixtures exercising the external evidence path, never market observations.
+  const proposal: UnitPrice = { ...target, source: "SECOP", locator: { document: "mock-a", page: 1 } };
+  const quotes: UnitPrice[] = refs.map((ref, i) => ({ ...ref, source: "TVEC",
+    locator: { document: "mock-" + i, cell: "A5" } }));
+  for (const locator of [undefined, { document: "", page: 1 }, { document: "mock-b", page: 0 },
+      { document: "mock-b", cell: "texto" }]) {
+    const noEvidence = compareUnitPrices({ ...proposal, locator }, quotes);
+    assert.equal(noEvidence.status, "insufficient");
+    assert.ok(pendingPriceReview(noEvidence, { decision: "clarified", reason: "Aclarado sin anexo",
+      reviewedAt: "2026-12-13", reviewerRole: "test" }));
+  }
+  const repeat = { ...quotes[0], id: "repeat" };
+  const otherRow = { ...quotes[0], id: "conflict", unitCents: 1 };
+  assert.equal(compareUnitPrices(proposal, [...quotes.slice(0, 2), repeat, ...refs]).n, 2);
+  assert.equal(compareUnitPrices(proposal, [...quotes.slice(0, 3), otherRow]).status, "insufficient");
+  const before = compareUnitPrices(proposal, quotes);
+  assert.equal(before.status, "review");
+  assert.deepEqual(before, compareUnitPrices(proposal, [...quotes].reverse()));
+  const after = compareUnitPrices({ ...proposal, unitCents: 11000, locator: { document: "mock-new", page: 2 } }, quotes);
+  assert.equal(after.status, "within");
+  assert.equal(after.references[0].locator?.cell, "A5");
+  assert.equal(before.deviationBps, 3333);
+  assert.equal(after.deviationBps, 476);
+});
+
+test("mediana de medio centavo, umbral exacto y extremo fuera de rango siguen siendo deterministas", () => {
+  const sample = refs.map((p, i) => ({ ...p, unitCents: 10000 + Math.floor(i / 2) }));
+  assert.equal(compareUnitPrices(target, sample).medianCents, 10000.5);
+  const exact = compareUnitPrices({ ...target, unitCents: 12000 }, sample.slice(0, 3));
+  assert.equal(exact.deviationBps, 2000);
+  assert.equal(exact.status, "within");
+  const extreme = compareUnitPrices({ ...target, unitCents: Number.MAX_SAFE_INTEGER },
+    sample.map(p => ({ ...p, unitCents: 1 })));
+  assert.equal(extreme.deviationBps, null);
+  assert.equal(extreme.status, "review");
+});

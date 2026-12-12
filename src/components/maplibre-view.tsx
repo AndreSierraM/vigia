@@ -22,6 +22,8 @@ type Props = {
 // SVG + the HTML list remain available until a real, styled WebGL frame loads.
 export function MapLibreView({ geo, label, data, metric, max, highlighted, focus, onSelect, onHover, onReady }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  // GL style is destroyed by remove() before React runs the remaining cleanups.
+  const attached = useRef<GLMap | null>(null);
   const [live, setLive] = useState<GLMap | null>(null);
   const select = useEffectEvent(onSelect);
   const hover = useEffectEvent(onHover);
@@ -37,6 +39,7 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
       if (stopped) return;
       stopped = true;
       observer?.disconnect();
+      attached.current = null;
       setLive(null);
       map?.remove();
       ready(false);
@@ -84,6 +87,7 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
         if (stopped) return;
         observer = new ResizeObserver(() => { if (!stopped) instance.resize(); });
         observer.observe(element);
+        attached.current = instance;
         setLive(instance);
       });
     }
@@ -92,7 +96,7 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
   }, [geo]);
 
   useEffect(() => {
-    if (!live) return;
+    if (!live || attached.current !== live) return;
     for (const shape of geo.features) {
       live.setFeatureState({ source: "dane", id: Number(shape.code) },
         { color: mapColor(data.get(shape.code)?.[metric], max) });
@@ -101,14 +105,14 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
   }, [live, data, geo, metric, max]);
 
   useEffect(() => {
-    if (!live || !highlighted) return;
+    if (!live || attached.current !== live || !highlighted) return;
     const id = { source: "dane", id: Number(highlighted) };
     live.setFeatureState(id, { active: true });
-    return () => { if (live.getContainer().isConnected && live.getSource("dane")) live.setFeatureState(id, { active: false }); };
+    return () => { if (attached.current === live) live.setFeatureState(id, { active: false }); };
   }, [live, highlighted]);
 
   useEffect(() => {
-    if (!live) return;
+    if (!live || attached.current !== live) return;
     live.fitBounds(mapBounds(geo, focus?.box), { padding: 20, duration: 0 });
   }, [live, geo, focus]);
 

@@ -9,7 +9,24 @@ Modelo **vigia-1.0.0**, corte de referencia **12 de diciembre de 2026**. El punt
 3. En el perfil, 29 contratos SECOP, primera firma 2006-12-20 y 0 sanciones registradas. La primera firma no acredita constitución legal y el cero no es certificado de antecedentes. En el contrato, facturado y pagado informados por la fuente en $0, sin anticipo registrado. La señal de conciliación es 0 porque 0 no supera 0. Modalidad directa por urgencia manifiesta: la señal de oferta única no aplica. No hay evidencia de precio unitario, cohorte de concentración ni monto de adiciones confirmado.
 4. La ficha pública solo transporta el conteo de sanciones verificado para esta señal: cobertura 10/90 = 11,1%, sin puntaje. En el ejercicio manual adicional `evaluateRisk({asOf:"2026-12-12", competitive:false, overpaid:false, recordedSanctions:0})` los pesos evaluables suman 35 de 90 (38,9%). Resultado **sin puntaje**: no alcanza el mínimo de 60%. El archivo `supplier.ts` contiene solo la ficha pública fechada. En los demás contratos no se extrapola esta información.
 
-La consulta en línea de perfiles está separada de la ficha pública: el servidor puede crear un lote privado mediante `createSupplierResolver`, con lista de contratos permitidos, máximo explícito de solicitudes y caché de una hora por defecto. No sondeos por fila, búsquedas por nombres ni consumos de credenciales al abrir el portal. El caché y el límite pertenecen a una instancia del lote, no son cuota global. Un perfil sin coincidencias, una respuesta incompleta y un fallo del servicio son estados distintos. Ni un 404 ni un 429 equivalen a inhabilidad. No se han conectado consultas independientes a registros empresariales, beneficiarios finales, DIAN o RUES.
+### Perfil privado por lote
+
+El portal público no llama a endpoints con clave, aun cuando el servidor tenga credenciales. Para repetir la lectura sin red en un entorno privado con Node y dependencias instaladas:
+
+```sh
+node --import tsx scripts/supplier-profile.ts secop_ii:CO1.PCCNTR.9851042
+```
+
+El resultado indica `mode: offline`, `calls: 0` y `status: snapshot`. En otros expedientes no hay copia: `unavailable`. Ni la referencia ni un fallo de Croma sustituyen el control de proveedor del simulador.
+
+Para **consultar otros contratos con autorización y presupuesto de créditos**, el operador privado habilita `--live` antes de uno a diez IDs de contrato `secop_ii:CO1.PCCNTR.<número>`. El adaptador Node no expone ruta HTTP. Requiere:
+
+- `CROMA_API_KEY` propia del servidor. Sin ella se ejecuta el modo sin red, nunca se simula una respuesta actualizada.
+- `VIGIA_PROFILE_TOKEN` independiente, aleatorio de 32–256 caracteres alfanuméricos o `._~-`. Proporcionar el valor de comparación por entrada estándar desde el gestor de secretos, no en argumentos ni desde una terminal interactiva. Este control protege el disparo accidental del lote; no reemplaza los permisos del sistema operativo ni autentica personas en la web.
+- `VIGIA_PROFILE_ALLOWLIST`: IDs de contrato permitidos separados por coma, nunca nombres o documentos; toda la selección se valida antes de consultar.
+- `VIGIA_PROFILE_MAX_CALLS`: entero de 2 a 20 por ejecución. Cada petición consume cupo incluso si falla. Hasta dos por contrato, sin reintentos; 401, 402, 403 o 429 detienen las llamadas siguientes. Caché en memoria del lote, hasta una hora por contrato y por combinación de identificador canónico y corte. No es cuota global ni persistencia entre ejecuciones.
+
+La salida se limita a contrato público, conteos, primera fecha, corte, estado, alcance y llamadas. Verificar que `mode` sea `private` y `status` sea `observed` para usar la señal. En modo solicitado en vivo, código de salida 2 indica cobertura incompleta y 1 entrada o configuración rechazada. No imprimir las respuestas originales. Si no coinciden contrato, identificador o corte, no se puntúan sanciones. `no_history`, `partial`, `limited` y `unavailable` son estados distintos, ninguno acredita inhabilidad. El lote no actualiza la copia pública automáticamente. No hay conexión con registros empresariales, beneficiarios finales, DIAN o RUES.
 
 ## Señales y limitaciones
 
@@ -24,6 +41,17 @@ Cada señal conserva el valor observado, su severidad binaria (1 si cumple la co
 | Contrato, adiciones | Suma de adiciones sobre monto inicial positivo al corte, mayor de 2.500 puntos básicos. | 15 | Validar alcance nuevo, no confundir monto vigente con monto inicial. No es un límite legal. |
 | Contrato, conciliación | Pagado mayor que facturado, ambos observados al mismo corte. | 25 | Revisar anticipos, amortizaciones y desfases antes de emitir un hallazgo. |
 
+**Reconstrucción por campo.** Todos los registros siguientes usan la versión y el corte declarados en el reporte. El catálogo se aplica antes de normalizar los pesos. No todas las fuentes están conectadas al portal: declarar una fórmula no crea los datos necesarios.
+
+| Campo del motor | Cálculo o dato mínimo | Cuándo se excluye del cálculo |
+|---|---|---|
+| `priceDeviationBps` | Redondear `10.000 × (precio / mediana − 1)` al entero más cercano, mitades hacia arriba. | Sin ítem sustentado, sin muestra o resultado mayor al máximo entero seguro. Este último aún activa revisión si supera el umbral. |
+| `recordedSanctions` | `profile.as_contractor.sanctions`, conteo entero no negativo, misma identidad y corte. | Sin historial confirmado, perfil incompleto o consultas fallidas. |
+| `bids` | Conteo positivo de ofertas distintas, con `competitive=true`. | Si la modalidad no es competitiva se elimina también del denominador aplicable. |
+| `hhi` | Participación = valor del proveedor / valor de la cohorte; sumar sus cuadrados para todo el universo. | Muestra parcial, corte no comparable, valor fuera de (0, 1] o denominador desconocido. |
+| `amendmentBps` | `riskFacts` usa centavos exactos: parte entera de `10.000 × adiciones / inicial`. | Sin monto inicial positivo, adiciones negativas o desconocidas. No inferir con el valor vigente. |
+| `overpaid` | `riskFacts` compara `paid > invoiced` solo tras conciliar el período y excluir anticipos. | Sin conciliación explícita o alguno de los dos montos. |
+
 La señal de sanciones no mide antigüedad. No se puntúan condición de proveedor nuevo, pobreza, localización, pertenencia al programa de emergencia ni modalidad directa por sí solas. Si no se sabe si aplica competencia, se cuenta en la cobertura como desconocida; si consta que no aplica, se excluye del denominador.
 
 ### Cómo se pondera
@@ -33,9 +61,13 @@ La señal de sanciones no mide antigüedad. No se puntúan condición de proveed
 - En conjunto, informar universo, evaluados, insuficientes y distribución entre 0–29, 30–59 y 60–100. No clasificar territorios por promedios de una muestra sesgada. La cobertura mide disponibilidad ponderada, no veracidad.
 - Se privilegian precio y conciliación porque tienen contraste financiero directo. Los umbrales son hipótesis del prototipo, no fueron entrenados ni validados con expedientes adjudicados. Antes de un piloto, comparar alertas y no alertas con una muestra revisada por dos analistas, estratificar por municipio, modalidad y mercado, registrar desacuerdos y examinar falsos positivos. Versionar todo ajuste, congelar una muestra de validación y publicar cobertura antes y después.
 
+**Prueba de sensibilidad reproducible, no calibración de mercado.** Con los seis campos observados y solo precio +25% y una oferta marcados, la prioridad es 40. Si el umbral del precio sube de +20% a +25%, queda en 10 porque el límite es estricto. Si se confirma modalidad directa, la oferta deja de aplicar y la misma desviación bajo la política inicial produce 33 (30/90). Con solo un precio y un pago conciliado hay 55/100 de cobertura: no emitir puntaje aun si ambas señales se activan. No elegir un umbral para conseguir un color. En un piloto se deben revisar también expedientes sin alerta, registrar por separado errores de fuentes y excepciones justificadas y contrastar tasas por territorio con el tamaño de cada grupo. No se ha medido precisión sobre casos reales etiquetados.
+
 ### Qué admite el comparador
 
 `compareUnitPrices` usa centavos COP explícitos y referencias con localizador de página o celda. No obtiene precios dividiendo totales. Se exige igualdad de UNSPSC incluido prefijo cuando exista, especificación, unidad, base de IVA, tasa y transporte; cantidades entre la mitad y el doble, un ID de referencia por observación y fecha dentro de ventana. Origen real y simulado se mantienen separados. La ampliación geográfica o de plazo se declara, sin corrección automática por inflación ni conversión de unidades. Mediana, IQR y MAD se calculan en TypeScript con cuantiles por interpolación lineal sobre la muestra ordenada; no se presentan como cuantiles exactos de ClickHouse. Precio atípico requiere aclaración documentada; un registro sin comparables no produce dictamen de sobreprecio. La simulación de agua usa una comparación identificada como sintética. El motor de reglas, no el puntaje, decide si puede avanzar una asignación.
+
+Para entradas de SECOP, TVEC o SIPSA se exige, además de `evidence`, un `locator.document` estable y una página positiva o celda A1. El localizador permite la revisión, no garantiza autenticidad: el analista debe cotejar con el original. No usar datos personales como identificadores. El documento objetivo no puede ser su propio comparable. Una sola observación por documento independiente: copias no aumentan la muestra y precios contradictorios del mismo documento se excluyen. No se permite resolver falta de referencias mediante una nota en `pendingPriceReview`: obtener nuevos soportes y volver a calcular. Conservar el resultado previo para auditoría. Si una corrección del precio queda dentro del umbral, no equivale a cupo disponible ni autorización.
 
 La prueba sintética de agua usa precios en COP $9.000, $10.000, $11.000 y $999.000 por caja; la mediana $10.500 frente a $14.000 da +33,33%. La muestra de prueba no es precio de mercado. No existe carga continua de expedientes, TVEC o SIPSA ni evidencia suficiente para afirmar un sobreprecio en el contrato citado.
 
@@ -49,4 +81,4 @@ Un revisor institucional contrasta el documento, registra motivo, fecha y rol. E
 - [Cardinal](https://cardinal.readthedocs.io/en/latest/cli/indicators/): oferta única se inspira en R018, no se afirma equivalencia de población ni exclusiones. R003 requiere plazos de licitación y R024 precios de ofertas comparables al ganador; no se calculan sin esos datos.
 - [Evaluación de calidad OCDS](https://standard.open-contracting.org/latest/es/guidance/publish/quality/): revisar consistencia, oportunidad y cobertura. [Esquemas públicos Croma](https://api.croma.run/openapi).
 - Un punto básico es 0,01 puntos porcentuales. HHI es un índice de concentración entre 0 y 1. IQR es la diferencia entre los percentiles 75 y 25; MAD, la mediana de las desviaciones absolutas frente a la mediana.
-- Pruebas: `node --import tsx --test tests/risk.test.ts tests/pricing.test.ts tests/supplier.test.ts`.
+- Pruebas: `node --import tsx --test tests/risk.test.ts tests/pricing.test.ts tests/supplier.test.ts tests/supplier-server.test.ts`. Los ensayos de adaptador usan respuestas controladas sin consumir créditos.

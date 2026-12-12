@@ -37,3 +37,14 @@ test("revisión deja historial sin publicar motivos privados", () => {
   assert.deepEqual(exported.history.map(x => x.state), ["detected", "reviewing", "clarified"]);
   assert.doesNotMatch(JSON.stringify(exported), /privado|revisor/);
 });
+
+test("sensibilidad reproducible: política, modalidad y evidencia ausente no son equivalentes", () => {
+  const facts = { ...zero, bids: 1, priceDeviationBps: 2500 };
+  assert.equal(evaluateRisk(facts, { priceThresholdBps: 2500 }).score, 10);
+  const direct = evaluateRisk({ ...facts, competitive: false });
+  assert.equal(direct.applicable, 90);
+  assert.equal(direct.score, 33);
+  const onlyTwo = evaluateRisk({ asOf, priceDeviationBps: 2500, overpaid: true });
+  assert.equal(onlyTwo.coverage, 0.55);
+  assert.equal(onlyTwo.score, null);
+});

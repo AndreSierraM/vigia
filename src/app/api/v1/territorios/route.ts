@@ -1,9 +1,11 @@
+import { Busy } from "@/lib/aggregate-cache";
 import { filterError, loadStats, preparedFilters, sourceMetadata } from "@/app/data";
 import { dataSource } from "@/lib/observatory";
 import { mapValues } from "@/lib/map-values";
+import { coordinationExercise, mapEvidence } from "@/lib/map-coordination";
 import index from "@/lib/map-index.json";
 
-const allowed = new Set(["nivel", "departamento", "bbox", "q", "municipio", "modalidad", "emergencia"]);
+const allowed = new Set(["nivel", "departamento", "bbox", "capa", "q", "municipio", "modalidad", "emergencia"]);
 const regions = Object.entries(index).map(([code, [name, ...bounds]]) =>
   ({ code, name: String(name), bounds: bounds.map(Number) }));
 const departments = new Set(regions.filter(r => r.code.length === 2).map(r => r.code));
@@ -19,13 +21,18 @@ function bbox(input: string | null) {
 
 export async function GET(request: Request) {
   const source = dataSource();
-  const headers = { "X-Data-Source": source, "Cache-Control": "private, no-store" };
+
   const params = new URL(request.url).searchParams;
+  const layer = params.get("capa");
+  const simulation = layer === "4w";
+  const headers = { "X-Data-Source": simulation ? "simulacion-4w" : source, "Cache-Control": "private, no-store" };
   const nivel = params.get("nivel") ?? "departamento";
   const dept = params.get("departamento");
   const box = bbox(params.get("bbox"));
-  const invalid = filterError(params);
-  if (!box || invalid || [...params.keys()].some(k => !allowed.has(k) || params.getAll(k).length !== 1)
+  const invalid = filterError(params) ?? (params.get("municipio")?.includes("/") ? "Indica una sola sede." : null);
+  if (!box || invalid || (layer !== null && !["4w","signals"].includes(layer))
+    || (simulation && (nivel !== "municipio" || ["q","municipio","modalidad","emergencia"].some(k => params.has(k))))
+    || [...params.keys()].some(k => !allowed.has(k) || params.getAll(k).length !== 1)
     || !["departamento", "municipio"].includes(nivel) || (dept !== null && !departments.has(dept))
     || (nivel === "municipio" && !dept)) {
     return Response.json({ source, error: invalid ?? "Revisa nivel, departamento DIVIPOLA, bbox oeste,sur,este,norte y filtros." },
@@ -40,20 +47,34 @@ export async function GET(request: Request) {
   const coverage = "Sede de la entidad en Chocó (27), no lugar de ejecución. El recuadro filtra límites, no recorta cifras.";
   const base = { source, simulated: source === "clickhouse-demo", nivel, coverage, total: visible.length };
   const blank = visible.map(({code,name}) => ({code, name, metrics:null}));
+  if (simulation) {
+    const demo = coordinationExercise();
+    const territories = blank.map(r => r.code === demo.executionCode ? { ...r, metrics:demo } : r);
+    return Response.json({ source:"simulacion-4w", simulated:true, nivel, total:visible.length,
+      coverage:"Ejercicio ficticio de agua en Quibdó. No representa gastos ni entregas reales.",
+      covered:territories.filter(r => r.metrics !== null).length, territories }, { headers });
+  }
   // Avoid querying a paid source for regions outside the current pilot.
   if (!visible.some(r => r.code.startsWith(pilot))) {
     return Response.json({ ...base, covered:0, territories:blank }, { headers });
   }
   try {
-    const data = await loadStats(preparedFilters(params));
+    const filters = preparedFilters(params);
+    const data = await loadStats(filters);
+    const signals = await mapEvidence(data, params.get("municipio") ?? "", source);
     const values = mapValues(visible, data.municipalities, data.summary, nivel === "municipio" ? pilot : "co", pilot);
     const territories = blank.map(({code, name}) => {
       const v = values.get(code);
+      const evidence = signals && (code === signals.department || code === signals.municipality) && v ? signals : null;
+      if (layer === "signals") return { code, name, metrics:evidence };
       return { code, name, metrics:v ? { contracts:v.contracts, amount:v.amount,
-        emergency_amount:v.emergency_amount, ipm:v.ipm, population:v.population ?? null } : null };
+        emergency_amount:v.emergency_amount, ipm:v.ipm, population:v.population && v.population > 0 ? v.population : null, signals:evidence } : null };
     });
-    return Response.json({ ...sourceMetadata(data), ...base, covered:values.size, territories }, { headers });
-  } catch {
+    return Response.json({ ...sourceMetadata(data), ...base, covered:territories.filter(r => r.metrics !== null).length, territories },
+      { headers:{...headers, "X-Vigia-Cache":data.cache.state} });
+  } catch (error) {
+    if (error instanceof Busy) return Response.json({error:"Demasiadas consultas. Reintenta en unos segundos.",source},
+      {status:429,headers:{...headers,"Retry-After":"5"}});
     return Response.json({ source, error:"No se pudieron consultar los agregados." }, { status:503, headers });
   }
 }

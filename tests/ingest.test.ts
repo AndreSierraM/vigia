@@ -96,7 +96,9 @@ test("mismo contrato repetido, corregido y reintentado sin duplicar versión ant
   assert.deepEqual([...stored.values()], [15]);
   assert.equal(state.duplicates, 2);
   assert.equal(state.writes, 2);
-  assert.equal(state.state, "complete");
+  // One unique ID cannot reconcile an advertised total of four.
+  assert.equal(state.state, "partial");
+  assert.equal(state.lastKnownUpdate, next);
 });
 
 test("un fallo al guardar conserva la página y no registra la versión como escrita", async () => {

@@ -25,7 +25,7 @@ export function validatePage<T>(p: Page<T>, page: number, limit: number) {
   if (!p || !Array.isArray(p.results) || p.results.length !== p.count || p.count > limit ||
     typeof p.total_is_exact !== "boolean" || !Number.isSafeInteger(p.total) || p.total < p.count ||
     !Number.isSafeInteger(p.total_pages) || p.total_pages < 0 || p.total_pages > 1000 ||
-    (p.page !== undefined && p.page !== page) || (p.as_of != null && typeof p.as_of !== "string") ||
+    (p.page !== undefined && p.page !== page) || (p.as_of != null && (typeof p.as_of !== "string" || !Number.isFinite(Date.parse(p.as_of)))) ||
     (p.total > 0 && (p.total_pages < page || !p.count))) throw Error("Página inválida.");
 }
 
@@ -64,14 +64,18 @@ function normalize(c: SecopContract, dept: string, w: Window) {
 export function ledger(from: string, to: string) {
   return {
     state: "running" as State, requests: 0, bytes: 0, windows: [windowFor(from, to)],
+    lastSignDate: null as string | null, lastKnownUpdate: null as string | null,
+    allowanceRemaining: null as number | null, stop: null as "interrupted" | "quota" | "budget" | null,
     asOf: { census: null as string | null, ipm: null as string | null },
     versions: {} as Record<string, { updated: string | null; version: string }>,
     rejected: {} as Record<string, number>, duplicates: 0, writes: 0,
   };
 }
 export type Ledger = ReturnType<typeof ledger>;
-export function reserve(state: Ledger, max: number, save: () => void) {
-  if (!Number.isSafeInteger(max) || max <= 0 || state.requests >= max) throw new BudgetStop("Presupuesto agotado.");
+export function reserve(state: Ledger, max: number, save: () => void, interrupted = false) {
+  state.stop = interrupted ? "interrupted" : state.allowanceRemaining === 0 ? "quota" :
+    !Number.isSafeInteger(max) || max <= 0 || state.requests >= max ? "budget" : null;
+  if (state.stop) throw new BudgetStop(state.stop);
   state.requests++;
   save();
 }
@@ -80,6 +84,7 @@ export async function ingestContracts(
   state: Ledger, department: string, budget: number,
   fetchPage: (from: string, to: string, page: number) => Promise<Page<SecopContract>>,
   write: (batch: ReturnType<typeof normalize>[]) => Promise<void>, save: () => void,
+  charge = () => reserve(state, budget, save),
 ) {
   state.state = "running";
   for (let i = 0; i < state.windows.length; i++) {
@@ -89,7 +94,7 @@ export async function ingestContracts(
       w.state = "running";
       delete w.reason;
       while (true) {
-        const page = await bounded(() => fetchPage(w.from, w.to, w.next), () => reserve(state, budget, save));
+        const page = await bounded(() => fetchPage(w.from, w.to, w.next), charge);
         validatePage(page, w.next, 100);
         if (w.next === 1 && !page.total_is_exact && w.from !== w.to) {
           const mid = Math.floor((date(w.from) + date(w.to)) / (2 * DAY)) * DAY;
@@ -121,7 +126,13 @@ export async function ingestContracts(
           } catch { bad++; }
         }
         if (batch.size) await write([...batch.values()].map((v) => v.row));
-        for (const [id, item] of batch) state.versions[id] = { version: item.version, updated: item.updated };
+        for (const [id, item] of batch) {
+          state.versions[id] = { version: item.version, updated: item.updated };
+          const signed = item.row.sign_date;
+          if (signed && (!state.lastSignDate || signed > state.lastSignDate)) state.lastSignDate = signed;
+          if (item.updated && (!state.lastKnownUpdate || item.updated > state.lastKnownUpdate))
+            state.lastKnownUpdate = item.updated;
+        }
         if (bad) state.rejected[w.from + "/" + w.to + ":" + w.next] = bad;
         state.writes += batch.size;
         state.duplicates += duplicates;
@@ -138,12 +149,15 @@ export async function ingestContracts(
       }
     } catch (err) {
       w.state = err instanceof BudgetStop ? "partial" : "error";
-      w.reason = err instanceof BudgetStop ? "budget" : err instanceof CromaError ? "http_" + err.status : "invalid_or_write";
+      w.reason = err instanceof BudgetStop ? state.stop ?? "budget" : err instanceof CromaError ? "http_" + err.status : "invalid_or_write";
       state.state = w.state;
       save();
       return;
     }
   }
-  state.state = state.windows.every((w) => w.state === "complete") ? "complete" : "partial";
+  const cuts = new Set(state.windows.map(w => w.asOf));
+  const expected = state.windows.reduce((sum, w) => sum + (w.total ?? 0), 0);
+  state.state = state.windows.every((w) => w.state === "complete") && cuts.size === 1 &&
+    Object.keys(state.versions).length === expected ? "complete" : "partial";
   save();
 }
