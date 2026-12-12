@@ -1,140 +1,74 @@
-# Croma + ClickHouse
+# Vigía
 
-![Croma × ClickHouse: datos de gobierno, ahora en ClickHouse](docs/croma-clickhouse.png)
+**Cada peso, antes de girarlo.** Control preventivo del gasto de emergencia para instituciones públicas, ONG y cooperantes. Proyecto de código abierto para el GovTech Hackathon 2026 de Croma.
 
-![Qué ha contratado el Estado en Chocó desde el terremoto](docs/inicio.png)
+> Estado actual: fork de la plantilla Croma + ClickHouse. La definición del producto y su alcance están documentados; el flujo transaccional, las integraciones y la demo de Vigía todavía deben implementarse y verificarse. No es un sistema autorizado de pagos.
 
-**Un tablero que responde una pregunta: qué ha contratado el Estado en Chocó desde el terremoto del 10 de agosto de 2026.**
+## Qué resolvemos
 
-Míralo funcionando en **[clickhouse.usecroma.com](https://clickhouse.usecroma.com)**.
+Una emergencia moviliza recursos de múltiples actores, pero la información queda dispersa. Vigía propone que un responsable financiero pueda registrar un compromiso de financiación, validar un proveedor, reservar cupo y conciliar factura y recibido **antes de autorizar un giro**. Las reglas impiden aprobar operaciones que incumplan los límites; una persona autorizada conserva la decisión y la responsabilidad.
 
-Es una plantilla abierta del GovTech Hackathon 2026 para el reto de Reconstrucción. Puedes copiarla, cambiar el departamento o la pregunta, y tener tu propio tablero en minutos.
+Usuario inicial: responsable financiero de una alcaldía o entidad ejecutora. Coordinadores configuran rubros; operadores registran solicitudes; revisores validan soportes. Ciudadanía y donantes consultan información agregada sin acceder a documentos privados.
 
-## Qué vas a ver
+## Hackathon
 
-- **Cuánta plata se ha contratado**, en cuántos contratos y con cuántos contratistas.
-- **Cuánto de eso menciona la emergencia**: terremoto, sismo, albergues, ayuda humanitaria.
-- **Cómo se contrató**: de forma directa o con competencia entre varias ofertas.
-- **Municipio por municipio**: la plata contratada al lado de la población y la pobreza de cada uno. Así se ve dónde hay más necesidad y dónde está llegando la contratación.
-- **Los contratos más grandes**, cada uno con el enlace al contrato original en SECOP.
+- [Reto oficial: Gasto de la emergencia con control previo](https://hack.usecroma.com/retos/gasto-de-la-emergencia)
+- [Plantilla original](https://github.com/croma-labs/croma-clickhouse) · [Demo original](https://clickhouse.usecroma.com)
+- [Documentación Croma](https://docs.usecroma.com) · [Catálogo de endpoints](https://api.croma.run/catalog)
 
-## Cómo funciona, en tres pasos
+| Criterio | Peso | Qué debe demostrar Vigía |
+|---|---:|---|
+| Impacto público | 30% | Detener una asignación fuera de cupo, un proveedor no validado, un posible sobrecosto y una factura duplicada antes del giro. |
+| Solución técnica | 25% | Cupos dinámicos, conciliación y uso real de datos/IA con evidencia. |
+| Innovación | 20% | Control vinculante dentro del flujo, no alertas posteriores al gasto. |
+| Viabilidad | 15% | Complementar SECOP, operar de forma independiente y conservar auditoría. |
+| Pitch | 10% | Mostrar el ciclo completo en 60–90 segundos. |
 
-```mermaid
-flowchart LR
-    A["SECOP y DANE<br/>datos públicos del Estado"] -->|Croma los entrega<br/>ordenados| B["ClickHouse<br/>los guarda y hace las cuentas"]
-    B -->|respuestas en<br/>milisegundos| C["El tablero<br/>lo que ve la gente"]
-```
+## Producto: tres pasos, no siete módulos
 
-1. **Croma trae los datos.** Los contratos públicos viven en SECOP y el censo en el DANE. Croma es una API que entrega esos datos oficiales limpios y en un solo formato, sin tener que descargar archivos ni entender cada portal.
-2. **ClickHouse los guarda y hace las cuentas.** ClickHouse es una base de datos hecha para sumar, contar y agrupar muchísimas filas muy rápido.
-3. **El tablero muestra el resultado.** Es una página web hecha con Next.js que le pregunta a ClickHouse y pinta las respuestas.
+1. **Presupuesto**: actores, compromisos respaldados, rubros y topes ajustables.
+2. **Nueva compra**: proveedor, necesidad, cantidad/unidad/precio, validación y asignación.
+3. **Factura y recibido**: extracción documental, duplicados, cuadre y autorización simulada.
 
-## Así quedan los datos en ClickHouse
+Un resumen muestra comprometido, asignado, facturado, autorizado, saldo y bloqueos; el observatorio original aporta contexto SECOP/DANE. No realizar transferencias bancarias en el MVP.
 
-Después de la carga hay dos tablas. La primera tiene **un contrato por fila**: quién contrató, a quién, para qué, por cuánto y cuándo.
+## Documentación
 
-![Tabla de contratos en ClickHouse](docs/clickhouse-contratos.png)
+| Archivo | Uso |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Instrucciones obligatorias para agentes de desarrollo |
+| [CLAUDE.md](CLAUDE.md) | Entrada de contexto para Claude Code |
+| [docs/HACKATHON.md](docs/HACKATHON.md) | Requisitos, restricciones, evaluación y entregables |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | Público, flujo, diseño, alcance y métricas |
+| [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | Reglas financieras, arquitectura, tareas y criterios de aceptación |
+| [docs/DEMO.md](docs/DEMO.md) | Guion, datos sintéticos y escenarios de prueba |
+| [docs/UPSTREAM.md](docs/UPSTREAM.md) | Documentación original de Croma, preservada |
 
-La segunda tiene **un municipio por fila**: población, hogares, viviendas sin acueducto y pobreza.
+## Ejecutar la base existente
 
-![Tabla de municipios en ClickHouse](docs/clickhouse-municipios.png)
-
-El tablero cruza las dos por el nombre del municipio.
-
-## Filtros que responden al instante
-
-![Tablero filtrado por contratos de emergencia](docs/filtros.png)
-
-Puedes buscar una palabra, elegir un municipio, una modalidad de contratación o ver solo los contratos de emergencia. Cada opción muestra cuántos contratos tiene con los demás filtros puestos, así no llegas a una vista vacía. Con cada cambio, ClickHouse vuelve a leer todas las filas y rehace las cuentas. La línea gris bajo los filtros dice cuántas filas leyó y cuánto tardó.
-
-Los filtros quedan en la dirección de la página, así que puedes compartir el enlace de lo que encontraste. Por ejemplo, [solo los contratos de emergencia](https://clickhouse.usecroma.com/?emergencia=1).
-
-## Ponlo a correr
-
-Necesitas tres cosas, todas gratis durante el hackathon:
-
-| Qué | Para qué | Dónde |
-|---|---|---|
-| Node.js 22 o más nuevo, y pnpm | Correr el proyecto | [nodejs.org](https://nodejs.org) y `npm install -g pnpm` |
-| Una llave de Croma | Traer los datos | [platform.usecroma.com](https://platform.usecroma.com), con el correo con el que te registraste al hackathon |
-| Un servicio de ClickHouse Cloud | Guardar los datos | [clickhouse.com](https://clickhouse.com), con los créditos del grupo de WhatsApp de ClickHouse |
-
-Luego, en la terminal:
+Node.js 22+, pnpm 10.34.1. La plantilla usa Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui y ClickHouse.
 
 ```bash
-git clone https://github.com/croma-labs/croma-clickhouse
-cd croma-clickhouse
+git clone https://github.com/AndreSierraM/vigia.git
+cd vigia
 pnpm install
 cp .env.example .env.local
+# Configurar CROMA_API_KEY, CLICKHOUSE_URL, CLICKHOUSE_USER, CLICKHOUSE_PASSWORD
+pnpm db:setup
+pnpm ingest --department "Chocó" --from 2026-08-10 --max-requests 40
+pnpm dev
 ```
 
-Abre el archivo `.env.local` y llena cuatro datos:
+La aplicación original escucha en http://localhost:3020. La ruta de Vigía se añadirá sin eliminar el observatorio. No se requieren credenciales reales de DIAN o RUES para el prototipo.
 
 ```bash
-CROMA_API_KEY=tu_llave_de_croma
-
-CLICKHOUSE_URL=https://tu-servicio.clickhouse.cloud:8443
-CLICKHOUSE_USER=default
-CLICKHOUSE_PASSWORD=tu_contraseña
+pnpm typecheck
+pnpm lint
+pnpm build
 ```
 
-Los tres de ClickHouse salen del botón **Connect** de tu servicio, eligiendo **Node.js**.
+No subir secretos ni documentos de personas reales. No presentar datos de simulación como información oficial.
 
-Por último, tres comandos:
+## Licencia y atribución
 
-```bash
-pnpm db:setup   # crea las dos tablas en ClickHouse
-pnpm ingest     # trae los datos de Croma y los guarda
-pnpm dev        # abre el tablero en http://localhost:3020
-```
-
-`pnpm ingest` tarda cerca de un minuto y va contando lo que carga:
-
-```
-30 municipios de Chocó con censo y pobreza multidimensional
-2026-10-12 a 2026-12-12: 665 contratos
-2026-08-10 a 2026-10-11: 815 contratos
-
-1480 contratos cargados en ClickHouse con 19 llamadas a Croma
-```
-
-## Hazlo tuyo
-
-**Otro departamento u otras fechas.** No hay que tocar código:
-
-```bash
-pnpm ingest --department "Valle del Cauca" --from 2026-08-10
-```
-
-**Otra pregunta.** Si trabajas con Claude Code, Cursor u otro agente, pídeselo en tus palabras. El archivo `AGENTS.md` ya le explica el proyecto. Ideas para empezar:
-
-- "Agrega una sección con las adiciones en plata a los contratos de emergencia."
-- "Muestra qué contratistas tienen multas o sanciones."
-- "Agrega un mapa con los municipios coloreados por plata contratada por persona."
-- "Cambia el caso a contratos de salud en La Guajira."
-
-**Cuidar los créditos.** Cada llamada a Croma gasta créditos de tu plan. La carga se detiene sola a las 40 llamadas; para subir el tope usa `--max-requests 80`. Puedes repetir la carga sin miedo: ClickHouse se queda con la versión más reciente de cada contrato y no duplica.
-
-## Para quien quiere ver el código
-
-| Archivo | Qué hace |
-|---|---|
-| `scripts/ingest.ts` | Trae los contratos de SECOP y el censo del DANE desde Croma y los guarda en ClickHouse |
-| `db/schema.sql` | Define las dos tablas |
-| `src/lib/queries.ts` | Las seis consultas que alimentan el tablero |
-| `src/lib/filters.ts` | Convierte los filtros de la página en condiciones de la consulta |
-| `src/components/filters.tsx` | La barra de filtros, hecha con componentes de [shadcn/ui](https://ui.shadcn.com) |
-| `src/app/page.tsx` | El tablero |
-| `src/app/api/stats/route.ts` | Los mismos números en JSON, para usarlos desde otra aplicación |
-
-## Lee los números con cuidado
-
-- **El municipio es el de la entidad que contrata**, que no siempre es donde se ejecuta el contrato. Las entidades nacionales que contratan para Chocó desde Bogotá no aparecen.
-- **"Menciona la emergencia" es una búsqueda de palabras** en el texto del contrato. Sirve para empezar a mirar, no reemplaza leer el contrato.
-- **El censo es de 2018**, el más reciente del DANE.
-- **Un contrato firmado no es plata ya pagada** ni obra terminada.
-
-## Créditos
-
-Datos de SECOP I y II (Colombia Compra Eficiente) y del DANE, vía [Croma](https://usecroma.com/es). Base de datos: [ClickHouse](https://clickhouse.com). Licencia MIT.
+MIT. Derivado de [Croma + ClickHouse](https://github.com/croma-labs/croma-clickhouse); se conserva su licencia y atribución. Fuentes analíticas: SECOP I/II y DANE vía Croma. Vigía no representa ni sustituye a ninguna entidad pública.

@@ -8,9 +8,34 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# Croma + ClickHouse
+# Vigía — instrucciones para todos los agentes
 
-Plantilla del GovTech Hackathon 2026. Lee contratos públicos de Colombia con la API de Croma, los guarda en ClickHouse y los muestra en un tablero en Next.js. La interfaz y los textos van en español; el código en inglés.
+Lee primero [README.md](README.md), [docs/HACKATHON.md](docs/HACKATHON.md), [docs/PRODUCT.md](docs/PRODUCT.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) y [docs/DEMO.md](docs/DEMO.md). Esos archivos son la fuente de verdad del producto. El reto oficial prevalece sobre cualquier interpretación. Si hay conflicto, documenta la decisión; no inventes requisitos.
+
+## Objetivo innegociable
+
+Ganar el reto de gasto de emergencia con control previo mediante una demo corta, funcional y verificable: proveedor validado → cupo dinámico → asignación → factura y recibido → autorización o bloqueo. Impacto 30%, solución técnica 25%, innovación 20%, viabilidad 15%, pitch 10%. No hacer otro tablero sin acciones.
+
+## Cómo trabajar
+
+- KISS: tres pasos de operación y un resumen. Reutiliza Next.js/React/TypeScript/Tailwind 4, componentes shadcn, Croma y ClickHouse. Nada de microservicios, Kubernetes, agentes autónomos, colas o CI nuevo salvo necesidad demostrada.
+- Antes de editar, inspecciona los archivos existentes y los docs de la versión instalada de Next.js. No dupliques funciones, esquemas ni librerías. Preserva el tablero original y sus filtros.
+- Implementa primero una sección vertical que se pueda ejecutar de extremo a extremo. No cierres una tarea solo por crear componentes o escribir documentación.
+- UI en español, código en inglés. Diseño sobrio, claro, accesible, mobile-first; botones concretos, errores accionables, sin etiquetas decorativas, gradientes, KPI falsos ni formularios innecesarios.
+- Datos operativos sintéticos permitidos por el reto: identifícalos siempre como simulación. SECOP/DANE son fuentes reales y deben tener enlaces, fecha y alcance. No inventes resultados de DIAN/RUES/IA. No exponer cédulas, CUFE, RUT, beneficiarios finales ni soportes privados en el portal público.
+- No confiar decisiones financieras a un LLM. Montos exactos, porcentajes en puntos básicos, reglas determinísticas y trazabilidad. La IA extrae y sugiere; nunca autoriza. Un riesgo no es una acusación.
+- No afirmar que un contrato es gasto pagado o que una palabra prueba vínculo con el sismo. No inferir precios unitarios a partir de montos globales.
+- En modo demo, evitar giros reales, simulación explícita de DIAN/RUES, no datos personales reales. Persistencia, autorización y concurrencia robustas son requisitos para producción, no se declaran listas hasta probarlas.
+
+## Definition of Done
+
+La operación principal funciona con datos controlados; el cupo se recalcula al cambiar compromisos/topes; se rechazan sobreasignación, proveedor no validado, CUFE duplicado, factura por encima de asignación y autorización sin soportes; errores no cambian el estado financiero. Verificar casos de límite exacto, reducción de presupuesto y concurrencia si hay persistencia multiusuario. Pruebas de comportamiento reales, sin tests que solo repitan el código, mocks excesivos o snapshot decorativos. Ejecuta typecheck, lint, build y pruebas relevantes; registra qué pasó y qué no se pudo ejecutar. No ocultes fallos ni uses aserciones para saltar reglas. Mantén docs alineados con el código.
+
+## Mapa existente y notas de upstream
+
+
+
+Base analítica heredada del GovTech Hackathon 2026. Lee contratos públicos de Colombia con la API de Croma, los guarda en ClickHouse y los muestra en un tablero en Next.js. La interfaz y los textos van en español; el código en inglés.
 
 ## Mapa
 
@@ -20,7 +45,7 @@ Plantilla del GovTech Hackathon 2026. Lee contratos públicos de Colombia con la
 - `scripts/ingest.ts`: la carga. `pnpm ingest --department "Chocó" --from 2026-08-10 --max-requests 40`.
 - `src/lib/queries.ts`: todas las consultas del tablero, con sus tipos. `stats(filters)` las corre en paralelo y mide filas leídas y tiempo.
 - `src/lib/filters.ts`: los filtros (`q`, `municipio`, `modalidad`, `emergencia`) viven en la URL. `where(filters)` devuelve la condición SQL y sus parámetros.
-- `src/components/filters.tsx`: la barra de filtros, el único componente de cliente. Cambia la URL y el servidor vuelve a consultar. Usa shadcn/ui (`src/components/ui/`, estilo base-nova sobre Base UI); agrega más con `pnpm dlx shadcn@latest add <componente>`. Los colores de shadcn están en `src/app/globals.css`.
+- `src/components/filters.tsx`: la barra de filtros, componente cliente del observatorio. Cambia la URL y el servidor vuelve a consultar. Usa shadcn/ui (`src/components/ui/`, estilo base-nova sobre Base UI); agrega más con `pnpm dlx shadcn@latest add <componente>`. Los colores de shadcn están en `src/app/globals.css`.
 - `src/app/page.tsx` y `src/components/`: el tablero, con componentes de servidor.
 - `GET /api/stats`: lo mismo que el tablero, en JSON. Acepta los mismos filtros, por ejemplo `/api/stats?emergencia=1&municipio=ISTMINA`.
 
@@ -51,7 +76,7 @@ Plantilla del GovTech Hackathon 2026. Lee contratos públicos de Colombia con la
 2. Agrega la tabla en `db/schema.sql` y corre `pnpm db:setup`.
 3. Cárgala desde `scripts/ingest.ts` con `insert()`.
 
-## Reglas
+## Reglas adicionales heredadas
 
 - No inventes datos. Si una tabla está vacía, el tablero muestra los pasos para cargarla.
 - Los nombres de entidades, modalidades y estados se dejan como los publica la fuente.
