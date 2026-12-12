@@ -5,6 +5,8 @@ import { TerritoryMap } from "@/components/territory-map";
 import { dossierContext, selectedContract } from "@/lib/dossier-context";
 import { DossierPanel } from "@/components/dossier-panel";
 import { contractNetwork } from "@/lib/contract-network-server";
+import { financialControls, financialSourceUrls } from "@/lib/public-financial-capture";
+import { pesos } from "@/lib/dossier-visuals";
 import { explorerHref, publicId, workspaceHref, workspaceView, type WorkspaceView } from "@/lib/explorer";
 import { publicCoverage } from "@/lib/territorial-coverage";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -176,11 +178,14 @@ async function loadCase(request: Snapshot, id: string, filters: FilterValue, dem
   const selected = id && data ? await selectedContract(id,data,filters).catch(()=>undefined) : undefined;
   if (!selected || !data) return null;
   const meta = sourceMetadata(data);
+  const context = dossierContext(selected.id,demo);
+  const links = new Map(data.largest.map(publicContract).filter(r=>r.id&&r.url).map(r=>[r.id,r.url]));
+  let graphError = false;
   const [{supplier,investigation},network] = await Promise.all([
-    dossierContext(selected.id,demo),
-    demo ? null : contractNetwork(selected.id).catch(()=>null),
+    context,
+    demo ? null : contractNetwork(selected.id,context.then(c=>c.investigation),links).catch(()=>{graphError=true;return null;}),
   ]);
-  return {selected,meta,supplier,investigation,network,
+  return {selected,meta,supplier,investigation,network,graphError,availableIds:data.largest.map(r=>r.id).filter(publicId),
     detail:dossier(selected,investigation?.asOf ?? supplier?.asOf ?? meta.consultedAt,supplier?.sanctions,investigation)};
 }
 
@@ -194,7 +199,7 @@ async function CaseView({ selected, id, origin, back, download }: {
     <ResultsLink href={back} className="underline">Ver resultados</ResultsLink>
   </section>;
   return <DossierPanel detail={found.detail} origin={origin} supplier={found.supplier} investigation={found.investigation}
-    network={found.network} consultedAt={found.meta.consultedAt} backHref={back+"#hallazgos"} exportHref={download}><PrintButton/></DossierPanel>;
+    network={found.network} graphStatus={found.graphError?"error":"empty"} availableIds={found.availableIds} consultedAt={found.meta.consultedAt} backHref={back+"#hallazgos"} exportHref={download}><PrintButton/></DossierPanel>;
 }
 
 async function PurchaseAccess({ selected }: {selected: ReturnType<typeof loadCase>}) {
@@ -233,6 +238,22 @@ function Method({ origin, dataUrl, map }: {origin:string;dataUrl:string;map:stri
         </ul>
       </div>
     </section>
+    <details id="validacion-financiera" className="scroll-mt-16 border-b pb-4">
+      <summary className="min-h-10 cursor-pointer font-medium text-ink">Cómo se evita contar dos veces la misma factura</summary>
+      <div className="space-y-3">
+        <p>Control de calidad externo al piloto de Chocó. Se contrastó un registro de Facturas con su referencia en el Plan de pagos. La presencia en ambas vistas no representa dos pagos.</p>
+        {financialControls.filter(c=>c.status==="reported").slice(0,1).map(c=>{
+          const entry=c.observations[0];
+          if (!entry) return null;
+          return <dl key={c.contractId} className="grid gap-2 rounded border bg-card p-3 sm:grid-cols-3">
+            <div><dt>Contrato de control</dt><dd className="break-all font-medium text-ink">{c.contractId}</dd></div>
+            <div><dt>Importe coincidente</dt><dd className="font-medium tabular-nums text-ink">{pesos(entry.invoiceTotal)??"Sin dato"} COP</dd></div>
+            <div><dt>Estado en SECOP II</dt><dd className="font-medium text-ink">{entry.planStatus??"Sin dato"}</dd></div>
+          </dl>;
+        })}
+        <p>No acredita un giro bancario ni el total del contrato. <a href={financialSourceUrls.invoices} className="underline">Facturas</a> · <a href={financialSourceUrls.plan} className="underline">Plan de pagos</a>.</p>
+      </div>
+    </details>
     <Link prefetch={false} href={map} className="inline-flex items-center gap-2 font-medium text-primary underline"><MapIcon aria-hidden className="size-4"/> Volver al mapa</Link>
   </article>;
 }

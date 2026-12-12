@@ -2,7 +2,7 @@ import { contractNetwork } from "@/lib/contract-network-server";
 import { Busy } from "@/lib/aggregate-cache";
 import { dataSource } from "@/lib/observatory";
 import { dossierContext, selectedContract } from "@/lib/dossier-context";
-import { validReference, filterError, loadStats, preparedFilters, dossier, sourceMetadata } from "@/app/data";
+import { validReference, publicContract, filterError, loadStats, preparedFilters, dossier, sourceMetadata } from "@/app/data";
 
 export async function GET(request: Request) {
   const source = dataSource();
@@ -19,7 +19,12 @@ export async function GET(request: Request) {
     const record = await selectedContract(id, data, filters);
     if (!record) return Response.json({error:"El expediente no está disponible con estos filtros.",source},{status:404,headers});
     const metadata = sourceMetadata(data);
-    const [{ supplier, investigation },network] = await Promise.all([dossierContext(record.id,metadata.simulated),metadata.simulated?Promise.resolve(null):contractNetwork(record.id).catch(()=>null)]);
+    const context = dossierContext(record.id,metadata.simulated);
+    const links = new Map(data.largest.map(publicContract).filter(r=>r.id&&r.url).map(r=>[r.id,r.url]));
+    const [{supplier,investigation},network] = await Promise.all([
+      context,
+      metadata.simulated ? null : contractNetwork(record.id,context.then(c=>c.investigation),links).catch(()=>null),
+    ]);
     const detail = dossier(record,investigation?.asOf ?? supplier?.asOf ?? metadata.consultedAt,supplier?.sanctions,investigation);
     return Response.json({...metadata,...detail,supplier,investigation,network},{headers:{...headers,"X-Vigia-Cache":data.cache.state}});
   } catch (error) {

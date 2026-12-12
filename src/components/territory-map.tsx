@@ -107,12 +107,21 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const [needsRetry,setNeedsRetry]=useState(0);
   useEffect(()=>{
     if(!needed)return;
-    const cached=needsFiles.get(layer);
-    if(cached&&cached.until>Date.now()){setNeeds({layer,data:cached.data});return;}
     const abort=new AbortController();
-    fetch("/api/v1/necesidades?territorio="+layer,{signal:abort.signal})
-      .then(r=>{if(!r.ok)throw Error("DANE");return r.json() as Promise<NeedsData>;})
-      .then(data=>{if(!abort.signal.aborted){needsFiles.set(layer,{data,until:Date.now()+300000});if(needsFiles.size>4)needsFiles.delete(needsFiles.keys().next().value!);setNeeds({layer,data});}})
+    async function loadNeeds() {
+      const cached=needsFiles.get(layer);
+      if (cached&&cached.until>Date.now()) return cached.data;
+      const response=await fetch("/api/v1/necesidades?territorio="+layer,{signal:abort.signal});
+      if (!response.ok) throw Error("DANE");
+      const data=await response.json() as NeedsData;
+      if (!abort.signal.aborted) {
+        needsFiles.set(layer,{data,until:Date.now()+300000});
+        const first=needsFiles.keys().next().value;
+        if (needsFiles.size>4 && first) needsFiles.delete(first);
+      }
+      return data;
+    }
+    loadNeeds().then(data=>{if(!abort.signal.aborted)setNeeds({layer,data});})
       .catch(()=>{if(!abort.signal.aborted)setNeeds({layer,error:true});});
     return()=>abort.abort();
   },[layer,needed,needsRetry]);

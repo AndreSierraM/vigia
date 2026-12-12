@@ -13,7 +13,7 @@ import { buttonVariants } from "./ui/button";
 type Investigation = Awaited<ReturnType<typeof dossierContext>>["investigation"];
 type Props = {
   detail: ReturnType<typeof dossier>; supplier: SupplierEvidence | null;
-  investigation?: Investigation; network?:ContractNetwork|null; consultedAt: string; origin: string;
+  investigation?: Investigation; network?:ContractNetwork|null; graphStatus?:"error"|"empty"; availableIds?:string[]; consultedAt: string; origin: string;
   backHref: string; exportHref: string; children?: ReactNode;
   cohort?: Cohort;
   item?: { recordId: string; target: UnitPrice; references: readonly UnitPrice[] };
@@ -155,7 +155,7 @@ function PriceRange({ item, detail }: Pick<Props, "item" | "detail">) {
   </figure>;
 }
 
-export function DossierPanel({ detail, origin, supplier, investigation, consultedAt, backHref, exportHref, children, cohort, item, network }: Props) {
+export function DossierPanel({ detail, origin, supplier, investigation, consultedAt, backHref, exportHref, children, cohort, item, network, graphStatus, availableIds }: Props) {
   const { record, risk, emergency } = detail;
   const hasContractSnapshot = pesos(investigation?.contracted) !== null;
   const amount = hasContractSnapshot ? investigation?.contracted : record.value;
@@ -226,7 +226,7 @@ export function DossierPanel({ detail, origin, supplier, investigation, consulte
         </section>
       </aside>
     </div>
-    {network && <ContractGraphDisclosure network={network}/>}
+    {(network || (graphStatus && /^secop_/.test(record.id))) && <ContractGraphDisclosure network={network??null} status={graphStatus} availableIds={availableIds}/>}
     <footer className="mt-4 border-t">
       <p className="hidden print:block">{origin} · Consulta: {when(consultedAt)}. {detail.scope}</p>
       <History signed={record.sign_date} evidence={investigation}/>

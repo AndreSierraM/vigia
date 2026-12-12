@@ -1,0 +1,67 @@
+{
+  "version": "secop-ii-soda-20261212T224402-v1",
+  "asOf": "2026-12-12T22:44:02.796Z",
+  "invoicesUpdatedAt": "2026-12-12T06:33:30.000Z",
+  "planUpdatedAt": "2026-12-11T22:18:36.000Z",
+  "pilot": [
+    {
+      "contractId": "secop_ii:CO1.PCCNTR.10236930",
+      "invoiceRows": 0,
+      "planRows": 0
+    },
+    {
+      "contractId": "secop_ii:CO1.PCCNTR.9851042",
+      "invoiceRows": 0,
+      "planRows": 0
+    },
+    {
+      "contractId": "secop_ii:CO1.PCCNTR.10248403",
+      "invoiceRows": 0,
+      "planRows": 0
+    },
+    {
+      "contractId": "secop_ii:CO1.PCCNTR.10216115",
+      "invoiceRows": 0,
+      "planRows": 0
+    },
+    {
+      "contractId": "secop_ii:CO1.PCCNTR.9778454",
+      "invoiceRows": 0,
+      "planRows": 0
+    }
+  ],
+  "controls": [
+    {
+      "contractId": "secop_ii:CO1.PCCNTR.6232610",
+      "invoiceRows": 1,
+      "planRows": 1,
+      "ref": "fin-9f5c646c5ba8f9b6dba3a2bc",
+      "invoiceStatus": "Pagado",
+      "planStatus": "Pagado",
+      "confirmed": true,
+      "invoiceDate": "2024-06-28",
+      "reportedPaymentDate": "2024-06-28",
+      "invoiceTotal": "1845000.00",
+      "invoiceNet": "1845000.00",
+      "planInvoiceTotal": "1845000.00",
+      "amountDue": "1845000.00",
+      "planAmountDue": "1845000.00"
+    },
+    {
+      "contractId": "secop_ii:CO1.PCCNTR.6783653",
+      "invoiceRows": 1,
+      "planRows": 1,
+      "ref": "fin-da80928a595934a65e35b2c4",
+      "invoiceStatus": "Pagado",
+      "planStatus": "Pagado",
+      "confirmed": true,
+      "invoiceDate": "2024-12-13",
+      "reportedPaymentDate": "2024-12-17",
+      "invoiceTotal": "2500000.00",
+      "invoiceNet": "2500000.00",
+      "planInvoiceTotal": "2500000.00",
+      "amountDue": "2500000.00",
+      "planAmountDue": "2500000.00"
+    }
+  ]
+}

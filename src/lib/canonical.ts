@@ -65,7 +65,8 @@ export function riskFacts(a: ContractAmounts, reconciledPeriodWithoutAdvance = f
   const bps = initial !== null && initial > 0n && additions !== null && additions >= 0n ? (additions * 10000n) / initial : null;
   return {
     amendmentBps: bps !== null && bps <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(bps) : null,
-    overpaid: reconciledPeriodWithoutAdvance && paid !== null && invoiced !== null ? paid > invoiced : null,
+    overpaid: reconciledPeriodWithoutAdvance === true && paid !== null && paid >= 0n &&
+      invoiced !== null && invoiced >= 0n ? paid > invoiced : null,
   };
 }
 
