@@ -14,6 +14,8 @@ import { contextFrame } from "@/lib/map-geojson";
 import "./territory.css";
 import { cop, number, place } from "@/lib/format";
 import { key } from "@/lib/territory";
+import {isNeedMetric,needValue,type NeedsData} from "@/lib/needs";
+import { NeedsPanel } from "./needs-panel";
 import type { MapEvidence } from "@/lib/map-coordination";
 import type { CoverageRow } from "@/lib/territorial-coverage";
 import type { Summary } from "@/lib/queries";
@@ -23,7 +25,7 @@ type Props = { signals?: MapEvidence; coverage?: readonly CoverageRow[]; rows: M
 const label = (shape: Shape) => place(shape.name);
 const decimal = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2, minimumIntegerDigits:1 });
 const fmt = (n: number | null | undefined, m: Metric, exact = false) => n == null || !Number.isFinite(n) ? "Sin datos"
-  : m === "contracts" ? number(n) : m === "ipm" || m === "signals" ? decimal.format(n) + "%"
+  : m === "contracts" ? number(n) : isNeedMetric(m) || m === "signals" ? decimal.format(n) + "%"
   : exact ? "$" + decimal.format(n) : cop(n);
 // Keep country + two recent departments. Decoded polygons and names are
 // weakly keyed by these immutable geometry objects, never by user filters.
@@ -52,7 +54,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const choice = params.get("capa") ?? "";
   const metric = Object.hasOwn(metrics, choice) ? String(choice) as Metric : "amount";
   const evidenceLayer = metric === "signals";
-  const contextual = metric === "ipm";
+  const contextual = isNeedMetric(metric);
   const layer = /^(co|\d{2})$/.test(dept) ? String(dept) : filter || contextual ? scope ?? "co" : "co";
   const zoom = params.get("encuadre") === "1";
   const active = /^\d{5}$/.test(city) && city.startsWith(layer) ? city : "";
@@ -100,14 +102,16 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
     return () => abort.abort();
   }, [layer, needed, retry]);
 
+  const [needs,setNeeds]=useState<{layer:string;data:NeedsData}|null>(null);
+  useEffect(()=>{if(!needed)return;const abort=new AbortController();fetch("/api/v1/necesidades?territorio="+layer,{signal:abort.signal}).then(r=>{if(!r.ok)throw Error("DANE");return r.json() as Promise<NeedsData>;}).then(data=>{if(!abort.signal.aborted)setNeeds({layer,data});}).catch(()=>{if(!abort.signal.aborted)setNeeds(null);});return()=>abort.abort();},[layer,needed]);
+  const baseline=needs?.layer===layer?needs.data:undefined;
   const geo = loaded?.layer === layer ? loaded.geo : undefined;
   const national = layer === "co";
   const context = loaded?.layer===layer ? loaded.context : undefined;
   const [scaleMap,dx,dy] = geo && context ? contextFrame(geo,context) : [1,0,0];
   const shapes = useMemo(() => new Map(geo?.features.map(s => [s.code,s])), [geo]);
   const procurement = useMemo(() => mapValues(geo?.features ?? [], rows, summary, layer, scope), [geo, rows, summary, layer, scope]);
-  const data = useMemo(() => mapLayer(metric, geo?.features ?? [], procurement, signals),
-    [geo, metric, procurement, signals]);
+  const data = useMemo(() => {if(isNeedMetric(metric)){return new Map((baseline?.records??[]).map(r=>[r.code,{[metric]:needValue(r,metric)}]));}return mapLayer(metric, geo?.features ?? [], procurement, signals);},[geo,metric,procurement,signals,baseline]);
   const { max, count } = useMemo(() => {
     let max = 0, count = 0;
     for (const row of data.values()) {
@@ -134,8 +138,8 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const detail = hover && shapes.get(hover.code);
   const current = context?.features.find(s => s.code === layer);
   const title = current ? label(current) : layer === "27" ? "Chocó" : "Departamento " + layer;
-  const sourceName = contextual ? "DANE · IPM" : sources[source as keyof typeof sources] ?? "SECOP";
-  const period = contextual ? "Año no informado" :
+  const sourceName = contextual ? "DANE · CNPV/IPM" : sources[source as keyof typeof sources] ?? "SECOP";
+  const period = contextual ? "2018 · línea base" :
     summary.first_date && summary.last_date ? summary.first_date + " a " + summary.last_date : "Sin fecha de firma";
   const catalog = coverage?.find(r => r.code === (national ? selected?.code : layer));
 
@@ -206,13 +210,14 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
           contextual ? "Sin medición municipal en esta vista." : catalog?.state === "error" ? "Error de consulta. No hay cifra verificable." : "Sin datos para el territorio y los filtros actuales."}
       </p> : evidenceLayer && signals ? <p className="text-sm">
         Peso evaluado: {signals.evaluated} de {signals.applicable}. Evidencia en {signals.withEvidence} de {signals.sample} expedientes destacados. No es un puntaje de riesgo.
-      </p> : contextual ? <p className="text-sm text-soft">Contexto de pobreza, no una medida de daños.</p>
+      </p> : contextual ? <p className="text-sm text-soft">Línea base censal; no mide daños del sismo.</p>
         : <p className="text-sm text-soft">{metric === "contracts" ? fmt(value.amount,"amount",true) : fmt(value.contracts,"contracts")+(value.contracts===1?" contrato":" contratos")} · Sede de la entidad</p>}
     </div>
+    {baseline && <NeedsPanel data={baseline} code={selected.code}/>}
     {comparedValues && compared && <div className="atlas-name border-l-2 border-[#335cb2] pl-3 text-sm tabular-nums">
       <p className="flex items-center justify-between gap-2"><strong className="text-[#335cb2]">{label(compared)}</strong>
         <span>{fmt(comparedValues.second,metric,true)}</span></p>
-      <p className="mt-1 text-xs text-soft">{label(selected)} menos {label(compared)}: <strong>{metric === "ipm" ? decimal.format(comparedValues.difference)+" pp" : fmt(comparedValues.difference,metric,true)}</strong></p>
+      <p className="mt-1 text-xs text-soft">{label(selected)} menos {label(compared)}: <strong>{contextual ? decimal.format(comparedValues.difference)+" pp" : fmt(comparedValues.difference,metric,true)}</strong></p>
     </div>}
     <div className="flex flex-wrap items-center gap-2">
       {national && <Button type="button" className="h-10 w-full justify-between px-4" onClick={() => {setSheet(false); choose(selected);}}>
@@ -253,7 +258,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
         </nav>
         <div className="relative min-w-0 max-sm:w-28 max-sm:flex-1"><Layers3 aria-hidden className="pointer-events-none absolute top-[10px] left-3 size-4 text-primary"/><select aria-label="Capa del mapa" className={control+" w-full pl-9"} value={metric} onChange={e => switchMetric(e.target.value as Metric)}>
           <optgroup label="Contratación">{(["amount","contracts","emergency_amount"] as const).map(m=><option key={m} value={m}>{metrics[m]}</option>)}</optgroup>
-          <option value="ipm">Necesidad · IPM</option>
+          <optgroup label="Necesidades estructurales · 2018"><option value="ipm">IPM municipal</option><option value="water">Sin acueducto (%)</option><option value="sewerage">Sin alcantarillado (%)</option><option value="electricity">Sin electricidad (%)</option><option value="internet">Sin internet (%)</option></optgroup>
           <option value="signals">Revisión · Cobertura de señales</option>
         </select></div>
         <span className="ml-auto hidden text-xs text-soft md:block"><strong className="font-medium text-ink">{sourceName}</strong> · {period}</span>

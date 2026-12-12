@@ -1,15 +1,17 @@
 import type { MapEvidence } from "./map-coordination";
 import type { Municipality, Summary } from "./queries";
 import { key } from "./territory";
+import type { NeedMetric } from "./needs";
 
 export type MapRow = Municipality & { territory_code?: string | null; department_code?: string | null };
 export type Shape = { code: string; name: string; d: string; box: number[] };
 export type Geometry = { frame: number[]; box: number[]; features: Shape[] };
-export type Metric = "amount" | "contracts" | "ipm" | "emergency_amount" | "signals";
+export type Metric = "amount" | "contracts" | "emergency_amount" | "signals" | NeedMetric;
 export type Datum = Partial<Record<Metric, number | null>> & { population?: number };
 export const metrics: Record<Metric, string> = {
   amount: "Valor contratado", contracts: "Contratos", emergency_amount: "Menciones de emergencia · COP", ipm: "Pobreza multidimensional",
   signals: "Cobertura de señales · destacados",
+  water:"Sin acueducto",sewerage:"Sin alcantarillado",electricity:"Sin electricidad",internet:"Sin internet",
 };
 
 type Locations = Pick<Shape, "code" | "name">[];
