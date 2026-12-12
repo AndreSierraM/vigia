@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-victor), ui-monospace, monospace;
+
+  --color-ink: #0a0a0a;
+  --color-paper: #fafafa;
+  --color-soft: rgb(250 250 250 / 0.62);
+  --color-faint: rgb(250 250 250 / 0.4);
+  --color-line: rgb(250 250 250 / 0.1);
+  --color-bar: rgb(250 250 250 / 0.22);
+  --color-signal: #faff69;
+}
+
+html {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  color-scheme: dark;
+}
+
+::selection {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
