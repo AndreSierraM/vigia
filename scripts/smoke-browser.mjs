@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";import {spawn} from "node:child_process";import {mkdtemp} from "node:fs/promises";
+// Run only with a previously built application and Chromium for local validation.
+const A="http://127.0.0.1:3125",B="http://127.0.0.1:9148",P=await mkdtemp("/tmp/vigia-chrome-");
+const executable = process.env.VIGIA_CHROMIUM || "/usr/bin/chromium";
+const webgl = process.env.VIGIA_WEBGL === "1";
+const n=spawn("node",["node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p","3125"],{stdio:"ignore"});
+const c=spawn(executable,["--headless","--no-sandbox","--disable-dev-shm-usage",...(webgl ? ["--use-angle=swiftshader","--enable-unsafe-swiftshader"] : ["--disable-gpu"]),"--no-zygote","--single-process","--remote-debugging-port=9148","--user-data-dir="+P,"about:blank"],{stdio:"ignore"});
+const wait=async (f,t=18000)=>{const stop=Date.now()+t;while(Date.now()<stop){try{const a=await f();if(a)return a}catch{}await new Promise(r=>setTimeout(r,110));}throw Error("tiempo de espera");};
+try{
+ await wait(async()=>(await fetch(A+"/api/stats")).ok);
+ const v=await (await fetch(A+"/api/v1/stats?emergencia=1")).json();
+ assert.equal(v.summary.contracts,46);assert(!JSON.stringify(v).includes("provider_document"));
+ const invalid=await fetch(A+"/api/v1/stats?q=123456789");assert.equal(invalid.status,400);
+ const tabs=await wait(async()=>(await(await fetch(B+"/json")).json()).find(x=>x.type==="page"));
+ const ws=new WebSocket(tabs.webSocketDebuggerUrl);await new Promise((res,rej)=>{ws.onopen=res;ws.onerror=rej;});
+ let uid=0;const pending=new Map;ws.onmessage=({data})=>{const m=JSON.parse(data);if(pending.has(m.id)){pending.get(m.id)(m);pending.delete(m.id);}};
+ const call=(method,params={})=>new Promise((res,rej)=>{const id=++uid;const timeout=setTimeout(()=>rej(Error("CDP timeout")),7000);pending.set(id,m=>{clearTimeout(timeout);if(m.error) rej(Error(m.error.message)); else res(m.result)});ws.send(JSON.stringify({id,method,params}));});
+ const evalx=async expression=>{const r=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error("JS local: "+String(r.exceptionDetails.text));return r.result.value;};
+ const ready=async (x)=>{try{return await wait(()=>evalx(x))}catch(err){console.log("Sin encontrar:",x,"\n",String(await evalx("document.body?.innerText.slice(0,1100)")));throw err}};
+ const click=async re=>{await ready(`[...document.querySelectorAll("button")].some(e=>e.getClientRects().length&&${re}.test(e.textContent.trim()))`);await evalx(`[...document.querySelectorAll("button")].find(e=>e.getClientRects().length&&${re}.test(e.textContent.trim())).click()`);};
+ const txt=async (s)=>ready(`document.body.innerText.includes(${JSON.stringify(s)})`);
+ await call("Page.enable");await call("Emulation.setDeviceMetricsOverride",{width:1100,height:850,deviceScaleFactor:1,mobile:false});const t=Date.now();
+ await call("Page.navigate",{url:A+"/"});
+ await ready("Boolean(document.querySelector('[aria-label=\"Mapa de contratación por sede\"]'))"); await evalx("document.querySelector('[aria-label=\"Mapa de contratación por sede\"]').scrollIntoView()"); await ready("Boolean(document.querySelector('[aria-label=\"Mapa de contratación por sede\"] canvas, [aria-label=\"Mapa de contratación por sede\"] svg[role=group]'))");
+ if(webgl) await ready("Boolean(document.querySelector('.maplibregl-canvas-container canvas')) && document.querySelector('svg[role=group]')?.getAttribute('aria-hidden') === 'true'");
+ console.log("Mapa inicial local ms",Date.now()-t,webgl?"MapLibre visible":"control accesible listo");
+ await click("/^Ver Chocó$/");await ready("new URLSearchParams(location.search).get('mapa') === '27'");
+ await click("/^Verificar compra/");await ready("Boolean(document.querySelector('[role=dialog][data-open], dialog[open]'))");await click("/Reservar.*48 M/");await txt("Registrado");await click("/Intentar otros/");await txt("Bloqueado");await click("/Añadir aporte/");await click("/Intentar otros/");await txt("Registrado");
+ await click("/Retirar aporte/");await txt("Rubro congelado"); await click("/Añadir aporte/");
+ await click("/Registrar factura/");await txt("Falta recibido");
+ await click("/Confirmar recibido/");await txt("Recibido registrado");
+ await click("/Autorizar/");await txt("Autorizada en simulación");
+ await evalx("document.querySelector('[role=dialog] details, dialog details').open=true");
+ await click("/Repetir factura/");await txt("Bloqueado");
+ await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+ await ready("!Boolean(document.querySelector('[role=dialog][data-open], dialog[open]'))");
+ await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await ready("document.documentElement.scrollWidth <= 391");
+ const id=v.largest[0].id;const p=await fetch(A+"/api/v1/passport?id="+encodeURIComponent(id)+"&emergencia=1");
+ assert.equal(p.status,200);const dto=await p.json();assert(!JSON.stringify(dto).includes("provider_document"));
+ console.log("PASS: API 46 y filtro inválido 400; mapa Colombia/Chocó; cupo, aporte, congelación, recibido, autorización, duplicado, Escape y móvil; pasaporte sin documento.");
+ ws.close();
+}finally{n.kill();c.kill();}

@@ -1,16 +1,16 @@
-import { dashboardFilters, dataSource } from "@/lib/observatory";
-import { publicStats } from "@/lib/public-croma";
-import { stats } from "@/lib/queries";
+import { dataSource } from "@/lib/observatory";
+import { filterError, loadStats, preparedFilters, publicStatsDto } from "@/app/data";
 
 export async function GET(request: Request) {
   const source = dataSource();
-  const headers = { "X-Data-Source": source };
+  const params = new URL(request.url).searchParams;
+  const headers = { "X-Data-Source": source, "Cache-Control":"private, no-store" };
+  const invalid = filterError(params);
+  if (invalid) return Response.json({error:invalid,source}, {status:400,headers});
   try {
-    const filters = dashboardFilters(new URL(request.url).searchParams);
-    const data = await (source === "croma-public" ? publicStats(filters) : stats(filters));
-    return Response.json({ ...data, source }, { headers });
+    const data = await loadStats(preparedFilters(params));
+    return Response.json(publicStatsDto(data), { headers });
   } catch {
-    const error = source === "croma-public" ? "Croma no está disponible." : "ClickHouse no responde o las tablas no existen.";
-    return Response.json({ error, source }, { status: 503, headers });
+    return Response.json({ error: "No pudimos consultar la fuente en este momento.", source }, { status: 503, headers });
   }
 }

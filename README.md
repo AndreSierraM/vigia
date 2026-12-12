@@ -2,7 +2,7 @@
 
 **Cada peso, antes de girarlo.** Control preventivo del gasto de emergencia para instituciones públicas, ONG y cooperantes. Proyecto de código abierto para el GovTech Hackathon 2026 de Croma.
 
-> Estado actual: fork de la plantilla Croma + ClickHouse. Observatorio heredado y laboratorio de reglas incorporado; la extracción IA, las integraciones y el flujo persistente siguen pendientes de implementación y verificación. No es un sistema autorizado de pagos.
+> Estado: piloto en Chocó. Mapa nacional con geometrías DANE, expedientes públicos, cobertura por señal, simulador de cupos y lectura local de XML sintético. No hay autorización de pagos, persistencia, validación DIAN/RUES ni extracción IA en producción.
 
 ## Dirección de producto vigente (issues #14–#18)
 
@@ -32,13 +32,18 @@ Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–
 
 ## Producto
 
-El observatorio y laboratorio actuales son la base; el objetivo de producto es mapa nacional, evidencia y verificador acumulado. Se reutilizan las consultas, filtros y componentes de Croma. Cuando no hay CLICKHOUSE_URL, la aplicación usa la API pública compartida de Croma (solo lectura, caché de una hora). Las señales se calculan sobre los resultados actuales sin consultas adicionales.
+El mapa usa geometrías simplificadas del DANE, MapLibre bajo demanda, alternativa SVG y una lista navegable. El ejercicio de coordinación 4W contrasta una posible superposición y una propuesta complementaria con datos simulados; no bloquea compras ni acredita entregas reales. La cobertura analítica nacional sigue pendiente. Se reutilizan las consultas, filtros y componentes de Croma. Cuando no hay CLICKHOUSE_URL, la aplicación usa la API pública compartida de Croma (solo lectura, caché de una hora). Las señales se calculan sobre los resultados actuales sin consultas adicionales.
 
 ## Interfaz
 
 [Especialización, benchmark y arquitectura de información](docs/PLATFORM.md) · [Backlog](https://github.com/AndreSierraM/vigia/issues).
 
 Nueva página cívica: verificador interactivo, observatorio, filtros y evidencia SECOP. [Dirección visual y alcance](docs/FRONTEND.md). La simulación es independiente de la disponibilidad del observatorio.
+
+- Mapa → Ver Chocó → municipio → Ver evidencia. Abre un expediente para contrastar su objeto y firma. Un importe contratado no representa dinero pagado.
+- Verificar compra → reservar → registrar factura → confirmar recibido → autorizar. Todo ocurre en memoria y con datos simulados. Para probar el XML, reserva primero y usa «Verificar una factura de prueba» en lugar de «Registrar factura».
+- `/api/stats` y `/api/v1/stats`: agregados y muestra minimizada con filtros públicos por municipio, modalidad, emergencia y texto. `/api/v1/passport?id=...`: expediente de un contrato destacado con los mismos filtros. Los históricos de proveedores se limitan a una referencia fechada sin consulta a servicios de pago. La fecha de firma no es una fecha de actualización.
+- Las fichas públicas y el historial de simulación se descargan por separado. No comparten proveedores ni documentos. No introduzcas datos personales en búsquedas públicas.
 
 ## Documentación
 
@@ -49,6 +54,14 @@ Nueva página cívica: verificador interactivo, observatorio, filtros y evidenci
 | [docs/HACKATHON.md](docs/HACKATHON.md) | Requisitos, restricciones, evaluación y entregables |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Público, flujo, diseño, alcance y métricas |
 | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) | Reglas financieras, arquitectura, tareas y criterios de aceptación |
+| [docs/PRODUCT_BLUEPRINT.md](docs/PRODUCT_BLUEPRINT.md) | Diseño de producto y alcance |
+| [docs/PILOT_ADOPTION.md](docs/PILOT_ADOPTION.md) | Plan de piloto y adopción |
+| [docs/MAPA.md](docs/MAPA.md) | Geografía, cobertura y límites |
+| [docs/DATA_CATALOG.md](docs/DATA_CATALOG.md) | Fuentes públicas e ingesta |
+| [docs/CANONICAL.md](docs/CANONICAL.md) | Modelo analítico y normalización |
+| [docs/RELEASE_CHECKS.md](docs/RELEASE_CHECKS.md) | Pruebas y límites del despliegue |
+| [docs/RISK_METHODOLOGY.md](docs/RISK_METHODOLOGY.md) | Señales y cobertura |
+| [docs/VIGIA_CLOUD.md](docs/VIGIA_CLOUD.md) | Conexión, permisos y reversión |
 | [docs/DEMO.md](docs/DEMO.md) | Guion, datos sintéticos y escenarios de prueba |
 | [docs/UPSTREAM.md](docs/UPSTREAM.md) | Documentación original de Croma, preservada |
 
@@ -68,8 +81,13 @@ Sin `CLICKHOUSE_URL`, el observatorio consulta la API pública de Croma en modo 
 **Solo con una base propia vacía para datos reales**: configura en privado `CROMA_API_KEY`, `CLICKHOUSE_URL`, `CLICKHOUSE_DATABASE`, `CLICKHOUSE_USER` y `CLICKHOUSE_PASSWORD`. No uses la base de simulación. La ingesta consume créditos de Croma; el límite de llamadas no equivale a un límite monetario.
 
 ```bash
+# Plan predeterminado: no llama a Croma ni inserta datos
+pnpm ingest --department "Chocó" --from 2026-08-10
+
+# Solo con destino aislado autorizado, cuota y permisos comprobados.
+# Ejemplo de base vigia: reemplaza N por el presupuesto de intentos aprobado (1–100).
 pnpm db:setup
-pnpm ingest --department "Chocó" --from 2026-08-10 --max-requests 40
+pnpm ingest --department "Chocó" --from 2026-08-10 --execute --confirm-db vigia --max-requests N
 pnpm db:smoke
 pnpm dev
 ```
@@ -79,11 +97,12 @@ La aplicación original escucha en http://localhost:3020. El laboratorio se inte
 ```bash
 pnpm typecheck
 pnpm lint
+pnpm exec tsx --test tests/*.test.ts
 pnpm build
 ```
 
-No subir secretos ni documentos de personas reales. No presentar datos de simulación como información oficial.
+No ejecutar cargas en Cloud antes de separar usuarios de lectura e ingesta, verificar permisos de solo lectura del tablero y comprobar la base. No subir secretos ni documentos de personas reales. No presentar datos de simulación como información oficial.
 
 ## Licencia y atribución
 
-MIT. Derivado de [Croma + ClickHouse](https://github.com/croma-labs/croma-clickhouse); se conserva su licencia y atribución. Fuentes analíticas: SECOP I/II y DANE vía Croma. Vigía no representa ni sustituye a ninguna entidad pública.
+MIT. Derivado de [Croma + ClickHouse](https://github.com/croma-labs/croma-clickhouse); se conserva su licencia y atribución. Fuentes analíticas: SECOP I/II y DANE vía Croma. Geometrías simplificadas del [MGN 2025 · DIVIPOLA, DANE](https://geoportal.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/MapServer) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Vigía no representa ni sustituye a ninguna entidad pública.

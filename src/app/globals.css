@@ -8,13 +8,13 @@
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-victor), ui-monospace, monospace;
 
-  --color-ink: #192c27;
+  --color-ink: var(--foreground);
   --color-paper: #477d67;
-  --color-soft: #50635b;
-  --color-faint: #64736b;
-  --color-line: #dce2d9;
+  --color-soft: var(--muted-foreground);
+  --color-faint: #50665e;
+  --color-line: var(--border);
   --color-bar: #cdd8ce;
-  --color-signal: #9a691f;
+  --color-signal: #825410;
   --font-heading: var(--font-sans);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -49,8 +49,8 @@ html {
 }
 
 ::selection {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: #dcebe2;
+  color: var(--foreground);
 }
 
 :root {
@@ -58,17 +58,17 @@ html {
   --background: #f5f6f1;
   --foreground: #192c27;
   --card: #ffffff;
-  --card-foreground: #192c27;
+  --card-foreground: var(--foreground);
   --popover: #ffffff;
-  --popover-foreground: #192c27;
+  --popover-foreground: var(--foreground);
   --primary: #174b40;
   --primary-foreground: #ffffff;
   --secondary: #edf1e9;
-  --secondary-foreground: #192c27;
+  --secondary-foreground: var(--foreground);
   --muted: #eaf0e8;
   --muted-foreground: #50635b;
   --accent: #e7eee5;
-  --accent-foreground: #192c27;
+  --accent-foreground: var(--foreground);
   --destructive: #a23b33;
   --border: #dce2d9;
   --input: #ccd6ca;
@@ -85,4 +85,15 @@ html {
   html {
     @apply font-sans;
   }
+}
+button:not(:disabled), [role=button]:not([aria-disabled=true]) { cursor:pointer; }
+.eyebrow { font-size:.72rem; font-weight:600; letter-spacing:.1em; color:var(--muted-foreground); text-transform:uppercase; }
+.panel { border:1px solid var(--border); border-radius:var(--radius-xl); padding:clamp(1rem,2vw,1.75rem); background:var(--card); overflow-wrap:anywhere }
+a:hover, summary:hover { text-decoration:underline; text-underline-offset:4px; }
+:focus-visible { outline:3px solid var(--ring) !important; outline-offset:3px; }
+summary { cursor:pointer; }
+
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media print {
+  body:has(#expediente) main > :not(#expediente), button, nav, .no-print {display:none!important}
 }

@@ -6,10 +6,10 @@ Todos los importes, actores, proveedores y facturas siguientes son sintéticos. 
 
 Alcaldía piloto aporta $100.000.000 y ONG piloto $50.000.000. Total comprometido $150.000.000. Rubros: agua 40% ($60.000.000), albergues 35% ($52.500.000), salud 25% ($37.500.000).
 
-- Registrar proveedor ficticio con límite de $60.000.000 y validación simulada. Intento con proveedor sin validar: bloqueado.
+- Usar el proveedor ficticio preconfigurado con límite de $60.000.000 y validación simulada. Intento con proveedor sin validar: bloqueado.
 - Reservar $48.000.000 para agua. Saldo $12.000.000. Intento de $15.000.000: bloqueado por $3.000.000 de exceso.
 - Incorporar un compromiso adicional de $25.000.000: nuevo total $175.000.000; agua $70.000.000; saldo $22.000.000. La solicitud de $15.000.000 cabe si satisface los demás límites. Usar un segundo proveedor validado o ampliar el límite mediante una decisión registrada.
-- Reducir total a $150.000.000 después de asignar $63.000.000: agua excedido $3.000.000, congelar nuevas asignaciones, conservar el historial. Restituir aporte o ajustar porcentajes con motivo antes de continuar.
+- Reducir total a $150.000.000 después de asignar $63.000.000: agua excedido $3.000.000, congelar nuevas asignaciones, conservar el historial. Pulsar «Añadir aporte» otra vez para restituir $25 M antes de autorizar.
 - Registrar factura de $48.000.000 con CUFE ficticio; intento de duplicarla: bloqueado. Intento de autorizar sin recibido: bloqueado. Validar factura/recibido y autorizar de forma simulada cuando no haya bloqueos.
 - Mostrar resumen actualizado y la evidencia de cada decisión.
 
@@ -19,7 +19,7 @@ Alcaldía piloto aporta $100.000.000 y ONG piloto $50.000.000. Total comprometid
 15–30 s: seleccionar referencia SECOP y explicar que no implica fraude ni es precio unitario.
 30–50 s: mostrar cupo, rechazo, nuevo aporte y congelación al disminuir recursos con escenarios sintéticos.
 50–70 s: mostrar bloqueo por proveedor pendiente, factura duplicada y falta de recibido. Estos son escenarios, no verificaciones reales.
-70–90 s: demostrar el flujo integrado de registro/conciliación solo si ya está implementado; en otro caso declarar el alcance del laboratorio. Cerrar con evidencia y límites.
+70–90 s: confirmar recibido, pulsar «Autorizar» y descargar el historial de la sesión. Para mostrar la lectura local, usar «Verificar una factura de prueba» con el XML sintético en lugar de «Registrar factura». Cerrar con alcance y límites.
 
 ## Antes de grabar
 

@@ -1,9 +1,18 @@
+import Link from "next/link";
+import { coordinate, type Activity } from "@/lib/coordination";
+import { TerritoryMap } from "@/components/territory-map";
+import { supplierEvidence } from "@/lib/supplier";
+import { eventCatalog } from "@/lib/emergency";
+import { PrintButton } from "./verify";
+import { Preventive } from "@/components/preventive";
+import { buttonVariants } from "@/components/ui/button";
+import { CircleHelp, TriangleAlert } from "lucide-react";
+import { dossier, filterError, paramsFromPage, publicContract, sourceMetadata, validReference } from "./data";
 import { Bars } from "@/components/bars";
 import { Filters } from "@/components/filters";
 import { Municipalities } from "@/components/municipalities";
-import { Preventive } from "@/components/preventive";
 import { Weeks } from "@/components/weeks";
-import { cop, date, number, percent, sentence } from "@/lib/format";
+import { cop, number, percent, sentence, place } from "@/lib/format";
 import { toSearch, type Filters as FilterValue } from "@/lib/filters";
 import { facets as loadFacets, stats, type Facets, type Stats } from "@/lib/queries";
 import { publicDashboard, usesSharedCroma } from "@/lib/public-croma";
@@ -15,105 +24,175 @@ async function load(filters: FilterValue): Promise<{ data: Stats; facets: Facets
     if (usesSharedCroma()) return await publicDashboard(filters);
     const [data, facets] = await Promise.all([stats(filters), loadFacets(filters)]);
     return { data, facets };
-  } catch (error) {
-    console.error(error);
+  } catch {
     return null;
   }
 }
 
 function Brand() {
-  return <a href="/" aria-label="Vigía, inicio" className="flex items-center gap-2.5">
-    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-9 text-[#174b40]" fill="none"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M6 13.5 12.5 21 25 9" stroke="#f3f6de" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 9h5v5" stroke="#f3f6de" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-    <span className="text-[26px] font-semibold tracking-[-.08em]">vigía<span className="text-[#447766]">.</span></span>
-  </a>;
+  return <Link href="/" aria-label="Vigía, inicio" className="flex items-center gap-2.5">
+    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-9 text-primary" fill="none"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M6 13.5 12.5 21 25 9" stroke="var(--primary-foreground)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M20 9h5v5" stroke="var(--primary-foreground)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    <span className="text-[26px] font-semibold tracking-[-.08em]">vigía<span className="text-ring">.</span></span>
+  </Link>;
 }
 
-function Metric({label,value,detail}: {label:string;value:string;detail:string}) {
-  return <div className="min-w-0 border-t border-line py-4"><p className="text-sm text-soft">{label}</p><p className="mt-2 break-words text-[clamp(1.4rem,2.5vw,2.35rem)] font-semibold leading-tight tracking-[-.06em] tabular-nums">{value}</p><p className="mt-2 text-xs leading-relaxed text-faint">{detail}</p></div>;
+
+function coordinationExercise() {
+  const proposal: Activity = {
+    eventId:"SIM-CHOCO", actorId:"Alcaldía", activityId:"A", needId:"agua",
+    executionCode:"27001", start:"2026-10-01", end:"2026-10-31",
+    status:"committed", quantity:30, unit:"litros", source:"Propuesta de prueba",
+  };
+  const delivered: Activity = {...proposal, actorId:"ONG", activityId:"B", status:"delivered", quantity:70, source:"Recibido de prueba"};
+  const target = {required:80,source:"Necesidad de prueba"};
+  const first = coordinate(proposal,[delivered],"complete",target);
+  const revised = coordinate({...proposal,quantity:first.gap},[delivered],"complete",target);
+  return {
+    proposal:proposal.quantity, required:target.required, delivered:first.delivered,
+    gap:first.gap, reason:first.reason, revised:revised.reason,
+  };
 }
 
-function Panel({id,title,description,children}: {id?:string;title:string;description?:string;children:React.ReactNode}) {
-  return <section id={id} className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 sm:p-7"><h2 className="text-xl font-semibold tracking-tight">{title}</h2>{description && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-soft">{description}</p>}<div className="mt-5">{children}</div></section>;
+function Coordination() {
+  const sample = coordinationExercise();
+  return <details className="my-4 rounded-lg border border-line p-4">
+    <summary className="font-medium">Coordinación 4W · Ejemplo de prueba</summary>
+    <p className="my-3 text-muted-foreground">Ejercicio independiente de la reserva y de SECOP. Las cantidades son ficticias, no estimaciones de daños ni entregas reales.</p>
+    <p><strong>Quibdó · octubre de 2026 · agua.</strong> Una ONG registra {sample.delivered} litros entregados para una necesidad de {sample.required}. La alcaldía propone aportar otros {sample.proposal} litros.</p>
+    <p className="my-3 text-signal"><TriangleAlert aria-hidden className="mr-1 inline size-4"/><strong>Revisar posible cruce.</strong> {sample.reason}</p>
+    <p><strong>Alternativa: aportar {sample.gap} litros.</strong> {sample.revised}</p>
+    <p className="mt-2 text-xs text-muted-foreground">Cobertura completa solo en el ejercicio: propuesta, recibido y necesidad simulados. Corrobora los soportes con ambos actores. Esta señal no bloquea compras.</p>
+  </details>;
 }
 
-export default async function Page({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
-  const filters = dashboardFilters(await searchParams);
+export default async function Page({searchParams}:Readonly<{searchParams:SearchParams}>) {
+  const params = paramsFromPage(await searchParams);
+  const invalid = filterError(params);
+  const filters = dashboardFilters(params);
   const source = dataSource();
-  const shared = source === "croma-public";
-  const demo = source === "clickhouse-demo";
   const query = toSearch(filters);
-  const loaded = await load(filters);
+  const loaded = invalid ? null : await load(filters);
   const data = loaded?.data;
-  const summary = data?.summary;
-  const hasData = !!summary && summary.contracts > 0;
-  const sourceLabel = demo ? "Datos sintéticos" : shared ? "Croma · fuente compartida" : "ClickHouse · fuente propia";
+  const meta = data && sourceMetadata(data);
+  const s = data?.summary;
+  const demo = source === "clickhouse-demo";
+  const origin = demo ? "ClickHouse · datos simulados" : source === "croma-public" ? "Croma · datos públicos compartidos, caché de hasta 1 h" : "ClickHouse · base propia";
+  const id = params.get("id");
+  const selected = id && validReference(id) ? data?.largest.find(item => item.id === id) : undefined;
+  const supplier = selected && !demo ? await supplierEvidence(selected.id).catch(() => null) : null;
+  const detail = selected && meta && dossier(selected, supplier?.asOf ?? meta.consultedAt, supplier?.sanctions);
+  const base = query ? "/?"+query : "/";
+  const passport = (id:string) => { const p = new URLSearchParams(query); p.set("id",id); return "?"+p.toString(); };
 
-  return <main className="mx-auto max-w-[1380px] px-4 pb-12 sm:px-8 lg:px-12">
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-5">
-      <Brand />
-      <nav aria-label="Navegación principal" className="flex items-center gap-4 text-sm sm:gap-7">
-        <a href="#observatorio" className="font-medium text-soft hover:text-foreground">Explorar datos</a>
-        <a href="#verificar" className="rounded-lg bg-[#174b40] px-4 py-2.5 font-medium text-white hover:bg-[#246554]">Verificar una compra <span aria-hidden="true">↗</span></a>
+  return <main className="mx-auto max-w-[1380px] px-4 pb-10 sm:px-8 lg:px-12">
+    <a className="sr-only focus:not-sr-only" href="#hallazgos">Ir a la evidencia</a>
+    <header className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <Brand/>
+      <nav className="flex flex-wrap items-center gap-4 text-sm max-sm:order-3 max-sm:w-full" aria-label="Navegación principal">
+        <Link href={base+"#explorar"}>Explorar</Link><a href="#metodologia">Metodología</a>
       </nav>
+      <Preventive context={selected?.id}><Coordination/></Preventive>
     </header>
-    <section className="grid items-end gap-7 py-12 sm:py-16 lg:grid-cols-[1.2fr_.8fr]">
-      <div>
-        <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-[.14em] text-soft"><span className="size-2 rounded-full bg-[#568b72]"/> {demo ? "Entorno de demostración" : "Colombia / Chocó · respuesta al sismo"}</p>
-        <h1 className="mt-5 max-w-3xl text-[clamp(2.8rem,6vw,5.65rem)] font-semibold leading-[.98] tracking-[-.075em]">Cada peso,<br/>antes de girarlo.</h1>
+    {detail && meta && <article id="expediente" className="panel mb-6 space-y-4 text-sm leading-relaxed">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="eyebrow">Expediente · {detail.record.id}</p>
+        <Link className="underline no-print" href={base+"#hallazgos"}>Volver a resultados</Link>
       </div>
-      <div className="max-w-lg lg:pb-1">
-        <p className="text-lg leading-relaxed text-soft">Entiende qué se contrata, identifica qué merece revisión y comprueba las condiciones de una compra antes de comprometer recursos.</p>
-        <p className="mt-4 text-sm text-faint">Datos abiertos, evidencia rastreable y control preventivo. Un bien público digital de código abierto.</p>
-        <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-soft"><span className="rounded-full border border-line px-3 py-1.5">{sourceLabel}</span><a href="https://hack.usecroma.com/retos/gasto-de-la-emergencia" className="underline underline-offset-4">GovTech Hackathon 2026</a></div>
+      <h1 className="text-2xl font-semibold tracking-tight">{detail.record.entity} · ${number(detail.record.value)} COP</h1>
+      <p>{detail.record.object || "Objeto no disponible"}</p>
+      <p>{detail.record.kind} · Firma: {detail.record.sign_date || "Sin fecha"} · {origin} · Consulta: {meta.consultedAt.slice(0,10)}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="rounded-lg bg-muted p-4">
+          <h2 className="font-semibold">{detail.emergency.label}</h2>
+          <p>{detail.emergency.reason}</p>
+          {!!detail.emergency.evidence.length && <p>Coincidencias: {detail.emergency.evidence.join(", ")}</p>}
+          <p>{detail.price}</p>
+        </section>
+        <section className="rounded-lg bg-muted p-4"><h2 className="font-semibold">Proveedor · {supplier?.asOf?.slice(0,10) ?? "Sin corte"}</h2>
+          {supplier?.contracts != null && <p>{supplier.contracts} contratos · Primer registro: {supplier.firstContract} · Sanciones registradas: {supplier.sanctions ?? "Sin dato"}</p>}
+          <p>{supplier?.coverage ?? "Sin verificación pública disponible."}</p>
+        </section>
       </div>
-    </section>
-
-    <div id="verificar" className="scroll-mt-8"><Preventive largest={demo ? [] : data?.largest ?? []}/></div>
-
-    <section id="observatorio" className="mt-14 scroll-mt-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-xs font-medium uppercase tracking-[.14em] text-soft">Observatorio abierto</p><h2 className="mt-2 text-3xl font-semibold tracking-[-.05em]">Sigue el dinero.</h2></div>
-        <div className="text-xs text-faint">{demo ? "Datos de prueba, no oficiales" : shared ? "Fuente compartida de Croma · caché de hasta 1 hora" : "Consulta a ClickHouse propio"}</div>
+      <h2 className="font-semibold">{detail.risk.score == null ? "Sin puntaje: evidencia insuficiente" : "Prioridad: "+detail.risk.score+"/100"} · Cobertura ponderada {percent(detail.risk.coverage,1)}</h2>
+      <p>Se requiere {percent(detail.risk.policy.minCoverage,1)} del peso aplicable. {detail.risk.version} · {detail.emergency.version}</p>
+      <ul className="divide-y">{detail.risk.signals.map(item=><li className="grid gap-1 py-2 sm:grid-cols-[1fr_2fr]" key={item.id}>
+        <strong>{item.label} · Peso {item.weight}</strong>
+        <span>{item.value === null ? "Sin evidencia" : "Valor: "+String(item.value)}. {item.action}. {item.limitation}</span>
+      </li>)}</ul>
+      <p className="text-soft">{detail.scope}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        {detail.record.url ? <a className={buttonVariants({size:"lg"})} href={detail.record.url} target="_blank" rel="noreferrer">Abrir SECOP ↗</a> : <span>Sin enlace oficial verificado</span>}
+        <a className={buttonVariants({variant:"outline",size:"lg"})} download="vigia-expediente.json" href={"/api/v1/passport"+passport(detail.record.id)}>Descargar ficha JSON</a>
+        <PrintButton/>
       </div>
-      {!loaded || !data || !summary ? <div className="mt-6 rounded-2xl border border-line bg-white p-8"><h3 className="font-semibold">No pudimos consultar la fuente.</h3><p className="mt-2 text-sm text-soft">El verificador sigue disponible en modo demostración. No mostramos cifras sin una respuesta válida.</p><a href={query ? "/?"+query : "/"} className="mt-4 inline-block text-sm font-medium underline">Volver a consultar</a></div> :
-        <div className="mt-6">
-          <Filters value={filters} facets={loaded.facets}>
-            <div className="grid grid-cols-2 gap-x-5 gap-y-2 sm:gap-x-8 lg:grid-cols-4">
-              <Metric label="Valor contratado" value={cop(summary.amount)} detail={number(summary.contracts)+" contratos; no equivale a pagos"}/>
-              <Metric label="Menciona la emergencia" value={cop(summary.emergency_amount)} detail={number(summary.emergency_contracts)+" coincidencias textuales"}/>
-              <Metric label="Contratación directa" value={summary.amount > 0 ? percent(summary.direct_amount, summary.amount) : "—"} detail={cop(summary.direct_amount)+" del valor consultado"}/>
-              <Metric label="Entidades registradas" value={number(summary.entities)} detail={number(summary.providers)+" contratistas identificados"}/>
+    </article>}
+    {id && !detail && loaded && <p role="status" className="panel">No se encontró este expediente entre los resultados destacados. <Link href={base+"#hallazgos"} className="underline">Ver resultados</Link></p>}
+    <section id="explorar">
+      <div className="flex flex-wrap items-end justify-between gap-2 pb-3">
+        <div>
+          <p className="eyebrow">Piloto · Chocó / Colombia</p>
+          {detail ? <h2 className="mt-1 text-2xl font-semibold tracking-tight">Contratación tras el sismo</h2>
+          : <h1 className="mt-1 text-2xl font-semibold tracking-tight">Contratación tras el sismo</h1>}
+        </div>
+        <details className="max-w-md text-xs text-soft">
+          <summary className="py-2">{origin} · Ver corte</summary>
+          <p>Único evento disponible: sismo del 10 de agosto de 2026. {meta && "Consulta: "+meta.consultedAt.slice(0,10)+"."} La fecha de actualización de la fuente no está informada.</p>
+        </details>
+      </div>
+      {!loaded || !data || !s ? <div className="panel" role="alert">
+        <h3 className="font-semibold">{invalid ?? "No pudimos consultar la fuente."}</h3>
+        <p className="my-2 text-soft">El verificador sigue disponible en modo de prueba.</p>
+        <Link href={invalid ? "/" : base} className="underline">{invalid ? "Quitar filtros" : "Volver a consultar"}</Link>
+      </div> : <Filters key={query} value={filters} facets={loaded.facets}>
+        {s.contracts === 0 ? <p className="panel" role="status"><CircleHelp aria-hidden className="mr-1 inline size-4"/>No hay contratos para estos filtros. <Link href="/" className="underline">Ver todo el piloto</Link></p> : <>
+          <div className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <span><b>{cop(s.amount)}</b> en {number(s.contracts)} contratos</span>
+            <span>{number(s.entities)} entidades</span>
+            <span>{s.amount > 0 ? percent(s.direct_amount,s.amount) : "Sin proporción"} en contratación directa</span>
+            <a className="text-signal underline" href="#hallazgos">{number(s.emergency_contracts)} menciones por contrastar</a>
+          </div>
+          <TerritoryMap source={source} rows={data.municipalities} summary={s}/>
+          <section id="hallazgos" className="panel mt-5 scroll-mt-4">
+            <h2 className="text-xl font-semibold tracking-tight">Contratos de mayor valor{filters.municipality && " · "+place(filters.municipality)}</h2>
+            <p className="my-2 text-sm text-soft">Importes contratados, no pagados. Las menciones no prueban un vínculo con el sismo.</p>
+            {!data.largest.length && <p>No hay expedientes en esta respuesta.</p>}
+            <div className="divide-y">{data.largest.map(raw => {
+              const row = publicContract(raw);
+              return <article className="grid gap-2 py-4 sm:grid-cols-[7rem_minmax(0,1fr)_10rem]" key={row.id}>
+                <p className="text-sm text-soft">{row.sign_date || "Sin fecha"}</p>
+                <div><h3 className="font-medium">{sentence(row.object,190) || "Objeto no disponible"}</h3>
+                  <p className="mt-1 text-sm text-soft">{sentence(row.entity,90)} · {row.kind}</p>
+                  {row.is_emergency && <p className="text-sm text-signal"><TriangleAlert aria-hidden className="mr-1 inline size-4"/>Mención de emergencia</p>}
+                </div>
+                <div className="sm:text-right"><p className="font-semibold tabular-nums">{cop(row.value)}</p>
+                  {validReference(row.id) && <Link prefetch={false} className="inline-block py-2 text-sm font-medium text-primary underline" aria-label={"Ver expediente "+row.id} href={"/"+passport(row.id)+"#expediente"}>Ver expediente →</Link>}
+                </div>
+              </article>;
+            })}</div>
+          </section>
+          <details className="panel mt-4">
+            <summary className="font-medium">Series semanales, modalidades y municipios</summary>
+            <div className="mt-5 grid gap-6 lg:grid-cols-2">
+              <section><h3 className="mb-4 font-medium">Contratación por semana</h3><Weeks weeks={data.weeks}/></section>
+              <section><h3 className="mb-4 font-medium">Modalidades</h3><Bars items={data.modalities.map(row=>({key:row.kind,label:row.kind,detail:number(row.contracts)+" contratos",value:row.amount,display:cop(row.amount)}))}/></section>
             </div>
-            {!hasData ? <div className="mt-6 rounded-2xl border border-line bg-white p-8 text-soft">No hay contratos en este conjunto de resultados.</div> : <>
-              <div className="mt-5 grid gap-4 lg:grid-cols-[1.45fr_1fr]">
-                <Panel title="Contratación en el tiempo" description="Importes firmados por semana, no desembolsos."><Weeks weeks={data.weeks}/></Panel>
-                <Panel title="Qué merece revisión" description="Indicadores descriptivos, no acusaciones ni pruebas de fraude.">
-                  <div className="divide-y divide-line">
-                    <div className="py-3"><div className="flex justify-between gap-3"><p className="font-medium text-sm">Modalidad directa</p><span className="font-semibold tabular-nums">{summary.amount > 0 ? percent(summary.direct_amount,summary.amount) : "—"}</span></div><p className="mt-1 text-xs text-soft">Revisar la justificación cuando corresponda.</p></div>
-                    <div className="py-3"><div className="flex justify-between gap-3"><p className="font-medium text-sm">Concentración del mayor proveedor identificado</p><span className="font-semibold tabular-nums">{data.providers[0] && summary.amount > 0 ? percent(data.providers[0].amount, summary.amount) : "—"}</span></div><p className="mt-1 text-xs text-soft">Proporción del valor del conjunto consultado.</p></div>
-                    <div className="py-3"><div className="flex justify-between gap-3"><p className="font-medium text-sm">Vínculo por comprobar</p><span className="font-semibold tabular-nums">{number(summary.emergency_contracts)}</span></div><p className="mt-1 text-xs text-soft">Menciones de emergencia; requieren evidencia contextual.</p></div>
-                  </div>
-                </Panel>
-              </div>
-              <div className="mt-4"><Panel id="territorio" title="Territorio y necesidades" description={demo ? "Datos municipales de prueba." : "Municipio de la entidad contratante, no necesariamente de ejecución. Población e IPM del censo 2018 del DANE."}><Municipalities rows={data.municipalities}/></Panel></div>
-              <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <Panel title="Modalidades de contratación"><Bars items={data.modalities.map(row=>({key:row.kind,label:row.kind,detail:number(row.contracts)+" contratos",value:row.amount,display:cop(row.amount)}))}/></Panel>
-                <Panel title="Contratistas con mayor valor"><Bars items={data.providers.map((row,i)=>({key:String(i),label:sentence(row.provider_name,75),detail:number(row.contracts)+" contratos",value:row.amount,display:cop(row.amount)}))}/></Panel>
-              </div>
-              <div className="mt-4"><Panel id="contratos" title="Contratos para explorar" description="Los de mayor valor dentro de la selección. Consulta su expediente original cuando esté disponible.">
-                <div className="divide-y divide-line">{data.largest.map(contract=><article key={contract.id} className="grid gap-2 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem] sm:gap-4">
-                  <p className="text-xs text-faint">{date(contract.sign_date) || "Sin fecha"}</p>
-                  <div><p className="font-medium leading-relaxed">{sentence(contract.object,220)}</p><p className="mt-1 text-xs text-soft">{sentence(contract.entity,80)} · {sentence(contract.provider,80)}</p><div className="mt-2 flex flex-wrap gap-3 text-xs text-soft"><span>{contract.kind}</span>{contract.is_emergency && <span className="font-medium text-[#926125]">Mención de emergencia</span>}{!demo && /^https?:\/\//i.test(contract.url) && <a href={contract.url} target="_blank" rel="noreferrer" className="font-medium underline">Ver SECOP ↗</a>}</div></div>
-                  <p className="font-semibold tabular-nums sm:text-right">{cop(contract.value)}</p>
-                </article>)}</div>
-              </Panel></div>
-            </>}
-            <p className="mt-4 text-xs text-faint">Consulta: {number(data.timing.rows_read)} filas leídas · {data.timing.queries} consultas analíticas reportadas · {data.timing.milliseconds} ms. Métricas de la fuente, no latencia del navegador.</p>
-          </Filters>
-        </div>}
+            <div className="mt-5"><Municipalities rows={data.municipalities}/></div>
+          </details>
+        </>}
+      </Filters>}
     </section>
-    <footer className="mt-12 flex flex-wrap justify-between gap-4 border-t border-line py-6 text-xs text-soft">
-      <span>{demo ? "Datos sintéticos" : "SECOP I / II y DANE vía Croma · ClickHouse"}</span><div className="flex flex-wrap gap-4"><a href={query ? "/api/stats?"+query : "/api/stats"} className="underline">Datos JSON</a><a href="https://github.com/AndreSierraM/vigia" className="underline">Código abierto</a><a href="https://github.com/croma-labs/croma-clickhouse" className="underline">Plantilla original</a></div>
+    <footer id="metodologia" className="mt-6 space-y-2 border-t py-5 text-sm leading-relaxed text-soft [&_a]:underline">
+      <h2 className="text-lg font-semibold text-ink">Metodología</h2>
+      <p>{origin}. El piloto consulta contratación por sede en Chocó, no la ejecución nacional ni todos los recursos del desastre. La población y el IPM son referencias censales, no un conteo de afectados. El gris no significa cero.</p>
+      <p>Una coincidencia textual orienta la revisión. Se contrasta fecha, objeto y evidencia del evento. La prioridad pondera solo señales disponibles; un dato ausente no equivale a riesgo bajo. Contrasta el expediente con su soporte antes de actuar.</p>
+      <div className="flex flex-wrap gap-4">
+        <a href={eventCatalog.quake2026.source}>Contexto del sismo</a>
+        <a href="https://www.datos.gov.co/">Datos abiertos</a>
+        <a href="https://www.dane.gov.co/">DANE</a>
+        {loaded && <a href={"/api/v1/stats?"+query}>Datos JSON</a>}
+        <a href="https://github.com/AndreSierraM/vigia/issues">Solicitar corrección sin datos privados</a>
+        <a href="https://github.com/croma-labs/croma-clickhouse">Plantilla Croma</a>
+      </div>
     </footer>
   </main>;
 }

@@ -1,11 +1,39 @@
-# Dirección visual y experiencia de Vigía
+# Interfaz de Vigía · piloto de Chocó
 
-La interfaz es un bien público cívico, no un ERP. La página inicial presenta la propuesta de valor, un control previo opcional y el observatorio conectado a Croma/ClickHouse. Una identidad tipográfica, fondo hueso, verde profundo y superficies blancas; sin gradientes, gráficos decorativos ni navegación administrativa. Las cifras siempre proceden de Stats; no se presentan indicadores de corrupción. Los filtros comparten URL y se aplican mediante una única consulta explícita, para no disparar peticiones por pulsación.
+El flujo público no pide cuenta ni carga de archivos. El flujo de control es una demostración local con proveedores de prueba. No se aplica el veredicto sintético a un proveedor SECOP.
 
-El pasaporte de gasto del frontend es una demostración interactiva que usa evaluate() y permite editar compromiso, importe solicitado y factura, ver congelación y saldo, y alternar comprobaciones simuladas. No es todavía un expediente transaccional ni una certificación oficial. Un contrato SECOP opcional aporta contexto, no se atribuyen las comprobaciones sintéticas a su proveedor.
+## Estructura
 
-Siguiente incremento: completar registro de actores y compromisos, reserva real dentro de una sesión de demo, lectura de documentos, detección de duplicidad desde el registro, referencias Croma verificables y exportación de expediente minimizado. No confundir esta entrega visual con cumplimiento total del reto. Sin nueva infraestructura ni librerías para la capa visual.
+- **Escritorio:** cabecera con Vigía, Explorar, Metodología y Verificar compra. Solo hay un evento; «Ver corte» indica fecha de consulta y ausencia de fecha de actualización. Filtros, resumen, [mapa y lista lateral](MAPA.md), expedientes de mayor valor, tablas desplegables y metodología. La geografía es nacional; los datos analíticos son del piloto, por sede de la entidad.
+- **Móvil:** cabecera en dos filas, filtros en varias líneas, mapa y lista en columna. El expediente es una sección enlazable. El verificador se abre desde abajo; solo las tablas anchas se desplazan lateralmente.
+- **Accesibilidad:** fondo hueso #F5F6F1, texto #192C27, primario #174B40, ámbar para revisión y rojo para bloqueo. Foco visible, estados con texto, selección con Enter o Espacio, acceso directo a evidencia, diálogo shadcn/Base UI con retorno de foco y Escape. La tabla territorial ofrece una alternativa al mapa. Falta auditoría WCAG completa con lector de pantalla.
+- **Estados:** carga con mensaje, fuente ausente con reintento sin sustituir cifras, filtros vacíos con enlace para despejarlos, cobertura insuficiente sin puntaje, fuente de demostración etiquetada. Los importes agregados no representan pagos.
+- **URL:** `/?municipio=QUIBDO#hallazgos` conserva la consulta pública; `id` identifica un expediente dentro de sus destacados. No se reenvían identificadores o documentos al origen público. El texto de búsqueda solo se remite al confirmar y debe ser público: el filtro preventivo de contactos y números no detecta todas las formas de datos personales.
+- **Exportación:** ficha pública imprimible y descargable con alcance, señales, cobertura y fuente. El historial de prueba se descarga por separado, excluye documentos, CUFE e identificadores de factura y se pierde al recargar. Los filtros no exportan ese historial.
 
+- **Primitivos:** el verificador reutiliza Dialog, Button e Input. Los filtros usan Button, InputGroup, Popover con Command y Toggle. No se añadió otro sistema UI. La verificación 4W se calcula en servidor con datos sintéticos; no se serializa el catálogo nacional de códigos en el diálogo.
+
+## Verificación local · 12 dic 2026
+
+Recorrido automatizado con Next.js en modo producción, Croma público y Chromium sin interfaz gráfica. No es un estudio con personas ni una prueba de Vercel o de una instancia ClickHouse propia.
+
+1. Teclado: Ver Chocó → Quibdó → Ver evidencia. Se abrió la lista filtrada en tres acciones; un paso adicional mostró el expediente del contrato seleccionado.
+2. En el expediente: Verificar compra en una acción. Reserva de $48 M y solicitud adicional de $15 M: bloqueo por cupo. En 390 × 844 ni la página ni el diálogo presentaron desbordamiento horizontal.
+3. Carga local de `public/factura-simulada.xml`, conciliación, bloqueo de la autorización antes del recibido, posterior autorización de prueba y Escape con retorno de foco. Sin errores de página registrados en esta ejecución.
+
+### Rendimiento observado, no SLA
+
+Servidor local recién arrancado sobre una compilación ya preparada. El origen compartido podía estar en caché incluso en la primera llamada. Filtro `emergencia=1`; ficha del primer contrato destacado. Tras una primera lectura HTTP por ruta, 20 solicitudes secuenciales por ruta con lectura completa del JSON y percentil por rango más cercano.
+
+| Ruta | Primera lectura (ms) | p50 (ms) | p95 (ms) |
+| --- | ---: | ---: | ---: |
+| /api/stats | 53,68 | 2,95 | 7,07 |
+| /api/v1/stats | 4,21 | 2,30 | 3,87 |
+| /api/v1/passport | 17,04 | 2,09 | 4,37 |
+
+El agregado almacenado reportó 10.390 filas leídas y 19 ms de motor, no por cada acierto de caché. Antes de migrar el diálogo y añadir MapLibre, el SVG inicial apareció a los 457 ms en una navegación local; no es un percentil. JavaScript inicial de / según Next: 726.308 bytes sin comprimir y 227.596 bytes gzip por suma de fragmentos. Cartografía: Colombia 63.517 bytes (23.250 gzip), Chocó 40.178 bytes (15.487 gzip). Las cifras corresponden a esta compilación, no a una garantía de red.
+
+Quedan por medir la caché realmente fría, el servicio remoto, el costo de créditos e ingestión, los bytes de consulta y la memoria de servidor. No se justifican proyecciones SQL ni vistas materializadas sin medir el costo y reconciliar actualizaciones.
 
 ## Evolución aprobada
 
