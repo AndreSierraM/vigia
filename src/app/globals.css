@@ -45,7 +45,7 @@
 
 html {
   color-scheme: light;
-  scroll-behavior: smooth;
+  scroll-padding-top: .75rem;
 }
 
 ::selection {
@@ -54,7 +54,7 @@ html {
 }
 
 :root {
-  --radius: .65rem;
+  --radius: .375rem;
   --background: #f5f6f1;
   --foreground: #192c27;
   --card: #ffffff;
@@ -70,8 +70,8 @@ html {
   --accent: #e7eee5;
   --accent-foreground: var(--foreground);
   --destructive: #a23b33;
-  --border: #dce2d9;
-  --input: #ccd6ca;
+  --border: #d3dcd4;
+  --input: #becdc1;
   --ring: #447766;
 }
 
@@ -90,10 +90,10 @@ button:not(:disabled), [role=button]:not([aria-disabled=true]) { cursor:pointer;
 .eyebrow { font-size:.72rem; font-weight:600; letter-spacing:.1em; color:var(--muted-foreground); text-transform:uppercase; }
 .panel { border:1px solid var(--border); border-radius:var(--radius-xl); padding:clamp(1rem,2vw,1.75rem); background:var(--card); overflow-wrap:anywhere }
 a:hover, summary:hover { text-decoration:underline; text-underline-offset:4px; }
-:focus-visible { outline:3px solid var(--ring) !important; outline-offset:3px; }
+:focus-visible { outline:2px solid var(--ring) !important; outline-offset:3px; }
 summary { cursor:pointer; }
 
-@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media (max-width: 640px) { input[type="search"] { font-size: 16px; } }
 @media print {
   body:has(#expediente) main > :not(#expediente), button, nav, .no-print {display:none!important}
 }

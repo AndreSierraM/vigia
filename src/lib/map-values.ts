@@ -1,15 +1,15 @@
-import type { MapDemo, MapEvidence } from "./map-coordination";
+import type { MapEvidence } from "./map-coordination";
 import type { Municipality, Summary } from "./queries";
 import { key } from "./territory";
 
 export type MapRow = Municipality & { territory_code?: string | null; department_code?: string | null };
 export type Shape = { code: string; name: string; d: string; box: number[] };
 export type Geometry = { frame: number[]; box: number[]; features: Shape[] };
-export type Metric = "amount" | "contracts" | "ipm" | "emergency_amount" | "signals" | "4w";
+export type Metric = "amount" | "contracts" | "ipm" | "emergency_amount" | "signals";
 export type Datum = Partial<Record<Metric, number | null>> & { population?: number };
 export const metrics: Record<Metric, string> = {
   amount: "Valor contratado", contracts: "Contratos", emergency_amount: "Menciones de emergencia · COP", ipm: "Pobreza multidimensional",
-  signals: "Cobertura de señales · destacados", "4w": "Brecha de agua · simulación 4W",
+  signals: "Cobertura de señales · destacados",
 };
 
 export function mapValues(shapes: Pick<Shape, "code" | "name">[], rows: MapRow[], summary: Summary, department: string, scope: string | null) {
@@ -21,28 +21,61 @@ export function mapValues(shapes: Pick<Shape, "code" | "name">[], rows: MapRow[]
     }
     return out;
   }
+  const byCode = new Map(shapes.map(s => [s.code, s]));
+  const byName = new Map<string, string | null>();
+  for (const s of shapes) {
+    const name = key(s.name);
+    byName.set(name, byName.has(name) ? null : s.code);
+  }
   const ambiguous = new Set<string>();
   for (const row of rows) {
     if (!row.name || row.name.includes("/") || (row.department_code && row.department_code !== department)) continue;
     const code = row.territory_code;
     // Historic Croma rollups lack DIVIPOLA. Require one exact normalized match within a known department.
-    const candidates = code
-      ? shapes.filter(s => s.code === code && key(s.name) === key(row.name))
-      : scope === department ? shapes.filter(s => key(s.name) === key(row.name)) : [];
-    if (candidates.length !== 1) continue;
-    const id = candidates[0].code;
-    if (out.has(id)) ambiguous.add(id);
-    else out.set(id, row);
+    const name = key(row.name);
+    const id = code ? byCode.get(code) : scope === department ? byCode.get(byName.get(name) ?? "") : undefined;
+    if (!id || key(id.name) !== name) continue;
+    if (out.has(id.code)) ambiguous.add(id.code);
+    else out.set(id.code, row);
   }
   for (const id of ambiguous) out.delete(id);
   return out;
 }
 
+// Square-root breaks preserve small municipalities beside a department capital.
+// Both rendering engines and the legend must use these exact same upper bounds.
+const breaks = [0.0225, 0.16, 0.5625, 1];
+const ramp = ["#aed8c8", "#67b59c", "#298572", "#104f44"];
+export const missing = "#d1dbd8";
+export const zero = "#f8faf9";
 export function mapColor(value: number | null | undefined, max: number): string {
-  if (value == null || !Number.isFinite(value)) return "#d8deda";
-  if (value === 0) return "#f7f8f5";
-  const ratio = Math.sqrt(Math.max(0, value) / Math.max(1, max));
-  return ratio <= 0.15 ? "#b4dbbc" : ratio <= 0.4 ? "#69b599" : ratio <= 0.75 ? "#2c876e" : "#134f43";
+  if (value == null || !Number.isFinite(value) || value < 0) return missing;
+  if (value === 0) return zero;
+  const i = breaks.findIndex(frac => value <= frac * max);
+  return ramp[i < 0 ? 3 : i];
+}
+
+export function bins(max: number, metric: Metric) {
+  if (!Number.isFinite(max) || max <= 0) return [];
+  const step = metric === "contracts" ? 1 : 0.01;
+  let previous = 0;
+  return breaks.flatMap((frac, i) => {
+    const upper = frac === 1 ? max : Math.floor(max * frac / step) * step;
+    if (upper <= previous) return [];
+    const item = { lower:previous, upper, color:ramp[i] };
+    previous = upper;
+    return item;
+  });
+}
+
+// Comparisons are made only within a single rendered map and its active filter set.
+// No comparisons of coverage percentages across different sample denominators.
+export function compareTerritories(data: Map<string, Datum>, metric: Metric, a: string, b: string) {
+  if (!a || a === b || a.length !== b.length || (a.length === 5 && a.slice(0,2) !== b.slice(0,2))
+      || metric === "signals") return null;
+  const first = data.get(a)?.[metric], second = data.get(b)?.[metric];
+  if (first == null || second == null || !Number.isFinite(first) || !Number.isFinite(second)) return null;
+  return { first, second, difference: first - second };
 }
 
 export function view(box: number[]): string {
@@ -51,19 +84,13 @@ export function view(box: number[]): string {
   return [x - pad, y - pad, w + 2 * pad, h + 2 * pad].join(" ");
 }
 
-// Never put simulated liters and procurement amounts on the same feature state.
 export function mapLayer(metric: Metric, shapes: Pick<Shape, "code">[], values: Map<string, Datum>,
-  signals?: MapEvidence, demo?: MapDemo) {
+  signals?: MapEvidence) {
   const result = new Map<string, Datum>();
-  if (metric === "4w") {
-    if (demo?.executionCode && demo.gap != null && demo.unit === "litros" &&
-        shapes.some(s => s.code === demo.executionCode)) result.set(demo.executionCode, {"4w":demo.gap});
-    return result;
-  }
   if (metric !== "signals") return values;
   if (signals && signals.evaluated > 0 && signals.applicable >= signals.evaluated) {
     for (const code of [signals.department, signals.municipality]) {
-      if (code && values.has(code)) result.set(code, { signals:signals.percentage });
+      if (code && values.has(code) && shapes.some(s => s.code === code)) result.set(code, { signals:signals.percentage });
     }
   }
   return result;

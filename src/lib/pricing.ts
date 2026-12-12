@@ -90,18 +90,19 @@ export function compareUnitPrices(target: UnitPrice | null, candidates: readonly
   };
   if (!target || usable.length < minN) return {
     ...info, status: "insufficient" as const, reason: "Falta precio unitario verificable o una cohorte suficiente.",
-    deviationBps: null, medianCents: null, iqrCents: null, madCents: null,
+    deviationBps: null, medianCents: null, lowerQuartile: null, upperQuartile: null, iqrCents: null, madCents: null,
   };
   const sorted = usable.map((p) => p.unitCents).sort((a, b) => a - b);
   const medianCents = quantile(sorted, 0.5);
-  const iqrCents = quantile(sorted, 0.75) - quantile(sorted, 0.25);
+  const lowerQuartile = quantile(sorted, 0.25), upperQuartile = quantile(sorted, 0.75);
+  const iqrCents = upperQuartile - lowerQuartile;
   const madCents = quantile(sorted.map((x) => Math.abs(x - medianCents)).sort((a, b) => a - b), 0.5);
   // Work with twice the median to preserve half-cent medians and exact basis-point rounding.
   const twiceMedian = BigInt(sorted[Math.floor((sorted.length - 1) / 2)]) + BigInt(sorted[Math.floor(sorted.length / 2)]);
   const rounded = (20000n * BigInt(target.unitCents) + twiceMedian / 2n) / twiceMedian - 10000n;
   const deviationBps = rounded > BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(rounded);
   const review = rounded > BigInt(thresholdBps);
-  return { ...info, medianCents, iqrCents, madCents, deviationBps,
+  return { ...info, medianCents, lowerQuartile, upperQuartile, iqrCents, madCents, deviationBps,
     status: review ? "review" as const : "within" as const,
     reason: review ? "Requiere aclaración de precio antes de autorizar." : "No supera el umbral de esta comparación." };
 }

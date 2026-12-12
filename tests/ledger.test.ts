@@ -75,5 +75,7 @@ test("sin evidencia no se reserva y repetir duplicado antes de facturar no crea 
   const held=transition(s,{...meta,action:"reserve",purchase:{id:"otra",amount:1,provider:"900000002",actor:"ong",bucket:"salud",price:"insufficient"}});
   assert.equal(held.pending.length,1);
   assert.equal(held.allocations.length,1);
-  assert.equal(transition(held,{...meta,action:"resolve",by:"Revisor demo",id:"otra"}).allocations.length,2);
+  const missing=transition(held,{...meta,action:"resolve",by:"Revisor demo",id:"otra"});
+  assert.deepEqual(missing.allocations,held.allocations);
+  assert.match(missing.audit.at(-1)!.reason,/Faltan comparables/);
 });

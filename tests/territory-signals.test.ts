@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { coordinationExercise, mapEvidence } from "../src/lib/map-coordination";
-import { mapLayer, mapValues } from "../src/lib/map-values";
+import { mapEvidence } from "../src/lib/map-coordination";
+import { mapLayer, mapValues, metrics } from "../src/lib/map-values";
 import { FEATURED_CONTRACT_ID } from "../src/lib/supplier";
 import type { Stats } from "../src/lib/queries";
 import { GET } from "../src/app/api/v1/territorios/route";
@@ -47,25 +47,11 @@ test("Sin evidencia, simulación o expedientes duplicados: gris, sin puntaje",as
   assert.equal(mapLayer("signals",[],new Map([["27",{amount:500}]])).size,0);
 });
 
-test("El ejercicio 4W se representa solo en el código de ejecución y nunca como pesos COP",async t=>{
-  const demo = coordinationExercise();
-  const quibdo = [{code:"27001"}];
-  const values = new Map([["27001",{contracts:200,amount:5000}]]);
-  assert.deepEqual(mapLayer("4w",quibdo,values,null,demo).get("27001"),{"4w":10});
-  assert.equal(mapLayer("4w",[{code:"27"}],values,null,demo).size,0);
-  assert.equal(mapLayer("4w",quibdo,values,null,{...demo,gap:null}).size,0);
+test("La capa ficticia no está disponible en el mapa público ni en el API",async t=>{
+  assert.equal("4w" in metrics, false);
   const stub=t.mock.method(globalThis, "fetch", () => { throw Error("No consultar"); });
-  const api=(params:string)=>GET(new Request("https://localhost/api/v1/territorios?capa=4w&"+params));
-  const result = await api("nivel=municipio&departamento=27&bbox=-76.7,5.68,-76.64,5.71");
-  assert.equal(result.status,200);
-  const body=await result.json();
-  assert.equal(body.simulated,true);
-  assert.equal(body.covered,1);
-  assert.equal(body.territories.find((r:{code:string}) => r.code === "27001").metrics.gap,10);
-  assert.doesNotMatch(JSON.stringify(body),/contracts|amount|signals/);
-  assert.equal((await (await api("nivel=municipio&departamento=27&bbox=1,1,2,2")).json()).covered,0);
-  assert.equal((await api("nivel=municipio&departamento=27&q=agua")).status,400);
-  assert.equal((await api("nivel=departamento")).status,400);
+  const result = await GET(new Request("https://localhost/api/v1/territorios?capa=4w&nivel=municipio&departamento=27"));
+  assert.equal(result.status,400);
   assert.equal(stub.mock.callCount(),0);
 });
 

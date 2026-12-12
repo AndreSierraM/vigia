@@ -1,0 +1,5 @@
+@media print {
+  body:has([data-passport]) > :not(:has([data-passport])) { display:none !important; }
+  body:has([data-passport]) [data-slot="dialog-overlay"] {display:none !important}
+  [data-passport] { position:static !important; transform:none !important; translate:none !important; max-width:none !important; max-height:none !important; height:auto !important; overflow:visible !important; box-shadow:none !important }
+}

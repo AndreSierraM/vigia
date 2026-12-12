@@ -1,196 +1,237 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, CheckCircle2, CircleAlert, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, ArrowUpRight, Check, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Supports, Limits, whole } from "./purchase-editor";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { balances, committed, demoLedger, transition, type Command, type Ledger } from "@/lib/ledger";
-import { quoteDemoWater } from "@/lib/pricing";
-import { coordinate, type Activity } from "@/lib/coordination";
+import { useDemoSession } from "./demo-session";
+import { Budget } from "./passport-budget";
+import { balances, demoLedger, demoStep, transition, type Ledger } from "@/lib/ledger";
+import { actorLabel, demoProposal, type Activity } from "@/lib/coordination-core";
+import { propose, quote, coverage } from "@/lib/passport";
 import { cop, number } from "@/lib/format";
+import "./passport-print.css";
 
-const InvoiceLocal = dynamic(() => import("@/components/invoice-local").then(m => m.InvoiceLocal));
-const selectClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
-const whole = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : 0;
-const pesos = (value: number) => value.toLocaleString("es-CO");
-const labels: Record<string,string> = { alcaldia:"Alcaldía (prueba)", ong:"ONG (prueba)", agua:"Agua", albergues:"Albergues", salud:"Salud" };
-const title = (id: string) => labels[id] ?? id;
-const providerName = (id:string) => (({ "900000001":"Proveedor A · validado", "900000002":"Proveedor B · validado", "900000003":"Proveedor C · ingreso tardío", "900000004":"Proveedor D · sin validar" } as Record<string,string>)[id] ?? id);
-type Proposal = { id:string; actor:string; bucket:string; provider:string; quantity:number; unitPrice:number };
-const initial = {actor:"alcaldia", bucket:"agua", provider:"900000001", quantity:"120", price:"14000"};
-const meta = (state:Ledger, reason:string, by="Gestor demo") => ({ emergency:state.emergency, at:new Date().toISOString(), reason, by });
-const receivedTotal = (state:Ledger,id:string) => state.invoices.filter(i=>i.allocation===id && i.received).reduce((n,i)=>n+i.amount,0);
+const ActorsPanel = dynamic(() => import("./actors-panel").then(m => m.ActorsPanel));
+const labels = ["Contexto","Propuesta","Reserva","Soportes","Decisión"];
+const field = "mt-1 block h-11 w-full min-w-0 rounded-lg border border-input bg-card px-2 font-normal";
+const card = "rounded-xl border bg-card p-4";
+const demo = (s:Ledger,reason:string,by="Coordinación demo")=>({emergency:s.emergency,reason,by,at:new Date().toISOString()});
 
 export function Preventive({context}:{context?:string}) {
-  const [state,setState] = useState(demoLedger);
-  const [form,setForm] = useState(initial);
+  const { ledger:s, setLedger:update } = useDemoSession();
+  const [open,setOpen] = useState(false);
+  const [stage,setStage] = useState(0);
+  const [directory,setDirectory] = useState(false);
   const [serial,setSerial] = useState(1);
-  const [proposals,setProposals] = useState<Proposal[]>([]);
   const [selected,setSelected] = useState("");
-  const [billNumber,setBillNumber] = useState("SIM-001");
-  const [billAmount,setBillAmount] = useState("");
-  const [receipt,setReceipt] = useState("");
-  const [reviewReason,setReviewReason] = useState("");
-  const [actorId,setActorId] = useState("ong");
-  const [contribution,setContribution] = useState("75000000");
-  const [contributionRef,setContributionRef] = useState("SIM-B");
-  const [capBucket,setCapBucket] = useState("agua");
-  const [capValue,setCapValue] = useState("40");
-  const id = "COMPRA-"+serial;
-  const quantity = whole(form.quantity), unitPrice = whole(form.price);
-  const amount = quantity*unitPrice;
-  const valid = quantity>0 && unitPrice>0 && Number.isSafeInteger(amount);
-  const quote = form.bucket==="agua" && valid ? quoteDemoWater(quantity,unitPrice) : null;
-  const price = quote?.status==="within" ? "ok" : quote?.status==="review" ? "review" : "insufficient";
-  const funds = balances(state), fund = funds.find(b=>b.id===form.bucket);
-  const actor = state.actors.find(a=>a.id===form.actor);
-  const actorRemaining = (actor?.amount??0)-state.allocations.filter(a=>a.actor===form.actor).reduce((n,a)=>n+a.amount,0);
-  const provider = state.suppliers.find(p=>p.id===form.provider);
-  const providerRemaining = (provider?.limit??0)-state.allocations.filter(a=>a.provider===form.provider).reduce((n,a)=>n+a.amount,0);
+  const [quantity,setQuantity] = useState("30000");
+  const [price,setPrice] = useState("2000");
+  const id = selected || "COMPRA-"+serial;
+  const [activity,setActivity] = useState(()=>demoProposal(s));
+  const [supplier,setSupplier] = useState(s.suppliers[0].id);
+  const [reason,setReason] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const bill = s.invoices.find(i=>i.allocation===id);
+  const reservation = s.allocations.find(a=>a.id===id);
+  const pending = s.pending.find(a=>a.id===id);
+  const locked = !!reservation || !!pending;
+  const bucket = activity.needId;
+  const provider = s.suppliers.find(p=>p.id===supplier)!;
+  const actor = s.actors.find(a=>a.id===activity.actorId)!;
+  const candidate = {...activity,quantity:whole(quantity)};
+  const offer = quote(candidate,false,whole(price));
+  const valid = offer.quantity>0 && offer.price>0 && Number.isSafeInteger(offer.amount) && Number.isSafeInteger(offer.price*100);
+  const actorRemaining = actor.amount-s.allocations.filter(a=>a.actor===actor.id).reduce((n,a)=>n+a.amount,0);
+  const providerRemaining = provider.limit-s.allocations.filter(a=>a.provider===supplier).reduce((n,a)=>n+a.amount,0);
+  const fund=balances(s).find(b=>b.id===bucket)!;
   const blockers = [
     !valid && "Introduce cantidad y precio enteros positivos.",
-    !provider?.verified && "Proveedor sin validación de prueba.",
-    valid && amount>(fund?.available??0) && "La compra supera el saldo del rubro.",
-    !!fund?.excess && "Rubro congelado por reducción de cupo.",
-    valid && amount>actorRemaining && "El actor no tiene recursos suficientes.",
-    valid && amount>providerRemaining && "Supera el límite del proveedor.",
+    !provider.verified && "Proveedor sin validación de prueba.",
+    valid && offer.amount>fund.available && "La compra supera el saldo del rubro.",
+    !!fund.excess && "Rubro congelado por reducción de cupo.",
+    valid && offer.amount>actorRemaining && "Saldo insuficiente del actor.",
+    valid && offer.amount>providerRemaining && "Supera el límite del proveedor.",
   ].filter(Boolean);
-  const pending = state.pending.find(p=>p.id===id);
-  const allocation = state.allocations.find(a=>a.id===selected);
-  const allocationInvoices = state.invoices.filter(i=>i.allocation===selected);
-  const remaining = allocation ? allocation.amount-allocationInvoices.reduce((n,i)=>n+i.amount,0) : 0;
-  const last = state.audit.at(-1);
-  const activity = (p:Proposal,status:Activity["status"]):Activity => ({
-    eventId:state.emergency,actorId:p.actor,activityId:p.id,needId:"agua",executionCode:"27001",
-    start:"2026-12-01",end:"2026-12-31",status,quantity:p.quantity,unit:"caja",source:"Caso sintético · "+p.id,
-  });
-  const candidate = activity({id,actor:form.actor,provider:form.provider,bucket:form.bucket,quantity,unitPrice},"committed");
-  const priorActivities = proposals.filter(p=>p.bucket==="agua" && p.id!==id && state.allocations.some(a=>a.id===p.id)).map(p=>
-    activity(p,receivedTotal(state,p.id)>=p.quantity*p.unitPrice?"delivered":"committed"));
-  const coordination = form.bucket==="agua" && valid ? coordinate(candidate,[
-    {...candidate,actorId:"ong",activityId:"BASE-ENTREGA",status:"delivered",quantity:80,source:"Recibido sintético inicial"},
-    ...priorActivities
-  ],"complete",{required:180,source:"Necesidad sintética: 180 cajas de 12 × 500 ml"}) : null;
-  const uncommitted = Math.max(0,180-80-priorActivities.reduce((n,p)=>n+(p.quantity??0),0));
-  function patch(key:keyof typeof initial,value:string){setForm(f=>({...f,[key]:value}));}
-  function apply(command:Command){const next=transition(state,command);setState(next);return next;}
-  function openAllocation(allocationId:string,next:Ledger){
-    setSelected(allocationId);const a=next.allocations.find(r=>r.id===allocationId);
-    setBillAmount(String((a?.amount??0)-next.invoices.filter(i=>i.allocation===allocationId).reduce((n,i)=>n+i.amount,0)));
-    setBillNumber("SIM-"+String(next.invoices.length+1).padStart(3,"0"));setReceipt("");
+  const review = coverage(s,candidate);
+  const nextStage = bill ? 4 : reservation ? 3 : 1;
+  const hasExtra = s.actors.some(a=>a.id==="ong" && a.amount===75000000);
+  const focus = ()=>requestAnimationFrame(()=>heading.current?.focus());
+  function go(n:number) { setStage(n); setDirectory(false); focus(); }
+
+  function choose(a:Activity,unitPrice=quote(a,false).price) {
+    setActivity(a);setPrice(String(unitPrice));setQuantity(String(a.quantity));setReason("");
   }
-  function reserve(){
-    if(!valid || pending)return;
-    const proposal={id,actor:form.actor,bucket:form.bucket,provider:form.provider,quantity,unitPrice};
-    const next=apply({...meta(state,"Reserva de compra registrada"),action:"reserve",purchase:{id,actor:form.actor,bucket:form.bucket,provider:form.provider,amount,price}});
-    if(next.allocations.some(a=>a.id===id)||next.pending.some(p=>p.id===id)){
-      setProposals(rows=>[...rows.filter(p=>p.id!==id),proposal]);
-    }
-    if(next.allocations.some(a=>a.id===id)){openAllocation(id,next);setSerial(s=>s+1);}
+  function nextPurchase(){
+    setSerial(serial+1);setSelected("");choose(demoProposal(s));setSupplier(s.suppliers[0].id);go(0);
   }
-  function resolve(){
-    if(!pending||!reviewReason.trim())return;
-    const next=apply({...meta(state,reviewReason,"Revisor demo"),action:"resolve",id});
-    if(next.allocations.some(a=>a.id===id)){openAllocation(id,next);setSerial(s=>s+1);setReviewReason("");}
+  function selectPurchase(key:string){
+    const row=s.allocations.find(a=>a.id===key);
+    if(!row?.activity?.quantity) return;
+    setSelected(key);setSupplier(row.provider);choose(row.activity,row.amount/row.activity.quantity);go(2);
   }
-  function registerBill(){
-    if(!allocation)return;
-    const normalized=billNumber.trim().toUpperCase();
-    const next=apply({...meta(state,"Factura introducida en simulación; DIAN simulada"),action:"invoice",invoice:{
-      allocation:allocation.id,provider:allocation.provider,number:normalized,cufe:"SIM-"+allocation.provider+"-"+normalized,
-      amount:whole(billAmount),verified:true,
-    }});
-    if(next.audit.at(-1)?.ok){setBillAmount(String(allocation.amount-next.invoices.filter(i=>i.allocation===selected).reduce((n,i)=>n+i.amount,0)));setBillNumber("SIM-"+String(next.invoices.length+1).padStart(3,"0"));}
+  const selector = s.allocations.length>0 && !pending && <label className="grid gap-1 text-sm">Reserva
+    <select className={field} value={reservation?id:""} onChange={e=>selectPurchase(e.target.value)}>
+      {!reservation && <option value="">Consultar otra reserva…</option>}
+      {s.allocations.map(a=><option key={a.id} value={a.id}>{a.id} · {a.bucket} · {cop(a.amount)}</option>)}
+    </select>
+  </label>;
+  function reset() {
+    const next = demoLedger();
+    update(next);setActivity(demoProposal(next));setSupplier(next.suppliers[0].id);
+    setSerial(1);setSelected("");choose(demoProposal(next));go(0);
   }
-  function download(){
-    const payload={version:"vigia.sim.v2",simulated:true,scope:"Simulación local; no es certificación ni orden de giro.",emergency:state.emergency,
-      committed:committed(state),balances:funds,proposals:proposals.map(({id,actor,bucket,quantity,unitPrice})=>({id,actor,bucket,quantity,unitPrice})),allocations:state.allocations.map(({id,actor,bucket,amount})=>({id,actor,bucket,amount})),
-      invoices:state.invoices.map(({allocation,amount,received,authorized})=>({allocation,amount,received,authorized})),
-      audit:state.audit.map(({action,at,ok,before,after,by,reason})=>({action,at,ok,before,after,by,reason}))};
-    const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
-    const a=document.createElement("a");a.href=url;a.download="vigia-simulacion.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  function supplierDemo() {
+    const id = "SIM-P-"+(s.suppliers.length+1);
+    const next = transition(s,{...demo(s,"Proveedor tardío · RUES simulado, máximo $5 M"),action:"supplier",id});
+    update(next);
+    if (next.audit.at(-1)?.ok) setSupplier(id);
   }
-  return <Dialog>
+  function reserve() {
+    const next = propose(s,candidate,supplier,false,id,offer.price);
+    update(next);
+    if (next.audit.at(-1)?.ok) go(2);
+  }
+  function supplement() {
+    const next = transition(s,{...demo(s,"Reserva registrada · noviembre", "Compras demo"), action:"reserve",
+      purchase:{id:"A2", actor:"ong",provider:"900000002",bucket:"agua",amount:15000000,price:"ok",
+        activity:{...demoProposal(s,"ong","agua",7500),activityId:"A2",start:"2026-11-01",end:"2026-11-30"}}});
+    update(next);
+  }
+  function transfer(from:string,to:string) {
+    update(transition(s,{...demo(s,"Reasignación de 5 puntos: "+from+" a "+to),action:"transfer",from,to,bps:500}));
+  }
+  const transferSource = bucket==="salud"?"albergues":"salud";
+  return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger render={<Button size="lg" className="h-11 px-4"/>}>Verificar compra <ArrowUpRight aria-hidden/></DialogTrigger>
-    <DialogContent showCloseButton={false} className="block max-h-[92dvh] max-w-full overflow-y-auto overscroll-contain p-4 max-sm:top-auto max-sm:bottom-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-[min(94vw,1080px)] sm:p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div><p className="eyebrow">Control previo · entorno de prueba</p><DialogTitle className="mt-1 text-2xl font-semibold tracking-tight">¿Podemos comprometer esta compra?</DialogTitle></div>
-        <DialogClose render={<Button variant="ghost" size="icon-lg"/>}><X aria-hidden/><span className="sr-only">Cerrar</span></DialogClose>
+    <DialogContent data-passport="" showCloseButton={false} className="flex h-[min(94dvh,790px)] max-h-dvh max-w-full flex-col gap-3 overflow-hidden p-3 max-md:h-dvh max-md:rounded-none sm:max-w-[min(96vw,1060px)] md:p-6 [&_button]:h-auto [&_button]:min-h-10 [&_button]:whitespace-normal">
+      <div className="flex items-start justify-between gap-3 print:hidden">
+        <div><DialogTitle className="text-xl font-semibold tracking-tight md:text-2xl">Pasaporte de compra</DialogTitle>
+          <DialogDescription className="text-xs md:text-sm">Simulación local · DIAN y RUES de prueba. Sin giro. No uses datos privados. Recargar borra la sesión.</DialogDescription>
+        </div>
+        <DialogClose render={<Button size="icon-lg" variant="ghost" aria-label="Cerrar"/>}><X aria-hidden/></DialogClose>
       </div>
-      <DialogDescription className="mt-2 mb-5 text-sm">Edita una propuesta, consulta sus límites y registra la reserva, factura y recibido. Los recursos, referencias y actores de este ejercicio son sintéticos; no autoriza pagos reales ni consulta DIAN/RUES. No introduzcas datos privados. La sesión se conserva mientras esta página permanezca abierta.
-      {context && <span className="block mt-1">Expediente público de contexto: {context}. No es la compra sintética ni valida su proveedor.</span>}</DialogDescription>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <section className="space-y-4 min-w-0">
-          <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">1. Propuesta de compra</h3><span className="text-xs text-muted-foreground">Quibdó · {id}</span></div>
-          <fieldset disabled={!!pending} className="grid gap-3 sm:grid-cols-2 disabled:opacity-70">
-            <label className="grid gap-1.5 text-sm">Actor aportante<select className={selectClass} value={form.actor} onChange={e=>patch("actor",e.target.value)}>{state.actors.map(a=><option key={a.id} value={a.id}>{title(a.id)}</option>)}</select></label>
-            <label className="grid gap-1.5 text-sm">Rubro<select className={selectClass} value={form.bucket} onChange={e=>patch("bucket",e.target.value)}>{state.buckets.map(b=><option key={b.id} value={b.id}>{title(b.id)}</option>)}</select></label>
-            <label className="grid gap-1.5 text-sm sm:col-span-2">Proveedor de prueba<select className={selectClass} value={form.provider} onChange={e=>patch("provider",e.target.value)}>{state.suppliers.map(p=><option key={p.id} value={p.id}>{providerName(p.id)} · límite {cop(p.limit)}</option>)}</select></label>
-            <label className="grid gap-1.5 text-sm">Cantidad ({form.bucket==="agua"?"cajas de 12 × 500 ml":"unidades de prueba"})<Input className="h-10" inputMode="numeric" value={form.quantity} onChange={e=>patch("quantity",e.target.value)} /></label>
-            <label className="grid gap-1.5 text-sm">Precio por unidad (COP)<Input className="h-10" inputMode="numeric" value={form.price} onChange={e=>patch("price",e.target.value)} /></label>
-          </fieldset>
-          <div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">Valor solicitado · COP</p><p className="text-3xl font-semibold tabular-nums">{valid?pesos(amount):"—"}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{valid?quantity+" × "+pesos(unitPrice):"Revisa cantidad y precio."}</p>
-          </div>
-          {coordination && <div className="rounded-xl border p-4 text-sm">
-            <h4 className="font-semibold">Coordinación de agua · referencias de prueba</h4>
-            <div className="my-3 flex h-3 overflow-hidden rounded-full bg-muted" aria-label="Cobertura de la necesidad de prueba"><div className="bg-primary" style={{width:(Math.min(180,coordination.delivered??0)/180*100)+"%"}}/><div className="bg-ring" style={{width:(Math.min(Math.max(0,180-(coordination.delivered??0)),Math.max(0,180-uncommitted-(coordination.delivered??0)))/180*100)+"%"}}/></div>
-            <p>{coordination.delivered??"Sin dato"} entregadas · {uncommitted} cajas sin compromiso de 180 requeridas.</p>
-            {quantity>uncommitted && <div className="mt-2 text-signal"><p>La propuesta supera en {quantity-uncommitted} cajas la necesidad sin comprometer. Revisa la coordinación; no prueba una duplicidad.</p>{!pending && uncommitted>0 && <Button className="mt-2" variant="outline" type="button" onClick={()=>patch("quantity",String(uncommitted))}>Ajustar a {uncommitted} cajas</Button>}</div>}
+      <nav aria-label="Etapas de la compra" className="grid grid-cols-5 gap-1 border-b pb-2 print:hidden">
+        {labels.map((label,i)=><Button key={label} variant={stage===i?"default":"ghost"}
+          className="min-w-0 px-1 text-xs" disabled={i>nextStage}
+          aria-current={stage===i?"step":undefined} aria-label={(i+1)+". "+label} onClick={()=>go(i)}>
+          {i<stage?<Check aria-hidden/>:i+1}<span className="hidden sm:inline">{label}</span>
+        </Button>)}
+      </nav>
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] gap-3 print:block md:grid-cols-[1fr_minmax(310px,36%)] md:grid-rows-1">
+        <section className="min-w-0 space-y-4 overflow-y-auto overscroll-contain px-1 pb-4 leading-relaxed print:hidden md:pr-4 [&_button]:max-w-full">
+          <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold tracking-tight focus:outline-none">{stage+1}. {directory?"Actores y aportes":labels[stage]} · Quibdó</h2>
+          {stage===0 && (directory ? <>
+            <Button variant="outline" onClick={()=>go(0)}>Volver a la compra</Button>
+            {locked && <p>La propuesta actual está registrada. Reinicia para usar otra.</p>}
+            <ActorsPanel ledger={s} onLedgerChange={update} onPropose={p=>{if(!locked){choose(p.activity);go(1);}}}/>
+          </> : <>
+            <p>Selecciona quién asume la compra y qué se necesita. Revisa el saldo y las entregas antes de reservar.</p>
+            {context && <p className="text-xs text-soft">El expediente {context} es solo contexto, no se evalúa a su proveedor.</p>}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="min-w-0 font-medium">Actor responsable
+                <select className={field} value={actor.id} disabled={locked} onChange={e=>choose({...activity,actorId:e.target.value},whole(price))}>
+                  {s.actors.map(a=><option key={a.id} value={a.id}>{actorLabel(a)} · {cop(a.amount)}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0 font-medium">Rubro
+                <select className={field} value={bucket} disabled={locked} onChange={e=>choose(demoProposal(s,actor.id,e.target.value))}>
+                  {s.buckets.map(b=><option key={b.id} value={b.id}>{b.id} · {b.bps/100}%</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={()=>go(1)}>Revisar propuesta<ArrowRight/></Button>
+              {!locked && bucket==="agua" && <Button variant="outline" onClick={()=>{
+                choose({...demoProposal(s,actor.id),quantity:120,unit:"caja",start:"2026-12-01",end:"2026-12-31"});go(1);
+              }}>Cotizar por cajas</Button>}
+              <Button variant="outline" onClick={()=>{setDirectory(true);focus();}}>Actores y aportes</Button>
+            </div>
+            {selector}
+            <Limits state={s} setState={update}/>
+          </>)}
+          {stage===1 && <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-sm">Cantidad ({activity.unit==="caja"?"cajas de 12 × 500 ml":activity.unit})
+                <Input className="h-11" disabled={locked} inputMode="numeric" value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>
+              <label className="grid gap-1 text-sm">Precio por unidad (COP)
+                <Input className="h-11" disabled={locked} inputMode="numeric" value={price} onChange={e=>setPrice(e.target.value)}/></label>
+            </div>
+            <div className={card}>
+              <h3 className="font-semibold">{actorLabel(actor)} · {number(offer.quantity)} {activity.unit} de {offer.name.toLowerCase()}</h3>
+              {!locked && <><p className="my-2">{review.coverage==="complete" ? (activity.unit==="caja"?"Diciembre · meta de 180 cajas. ":"Octubre · meta de 80.000 litros. ")+"Entregados: "+number(review.delivered ?? 0)+". " : "Cobertura parcial. "}
+                {review.reason ?? "No hay evidencia para confirmar otra entrega."}</p>
+                {review.alternative != null && review.alternative>0 && <Button variant="outline"
+                  onClick={()=>setQuantity(String(review.alternative))}>Ajustar a {number(review.alternative)} {activity.unit==="caja"?"cajas":activity.unit}</Button>}</>}
+            </div>
+            <label className="block font-medium">Proveedor de prueba
+              <select className={field} disabled={locked} value={provider.id} onChange={e=>setSupplier(e.target.value)}>
+                {s.suppliers.map((p,i)=><option key={p.id} value={p.id}>Proveedor {i+1} · {p.verified?p.late?"tardío":"validado":"sin validar"} · máx. {cop(p.limit)}</option>)}
+              </select>
+            </label>
+            {!locked && <Button variant="outline" onClick={supplierDemo}>Registrar proveedor tardío · $5 M</Button>}
+            <div className={card}>
+              <h3 className="font-semibold">{number(offer.quantity)} × ${number(offer.price)} = {cop(offer.amount)} COP</h3>
+              <p>Mediana: {offer.result.medianCents == null?"sin dato":cop(offer.result.medianCents/100)} · {offer.result.n} referencias simuladas. Umbral: +{offer.result.thresholdBps/100}%.</p>
+              <p>{offer.result.deviationBps!=null && (offer.result.deviationBps/100).toFixed(1)+"% frente a mediana. "}{offer.result.reason}</p>
+              {!locked && offer.result.medianCents!=null && <Button variant="link" className="mt-2 px-0" onClick={()=>setPrice(String(offer.result.medianCents!/(offer.result.status==="review"?100:80)))}>
+                {offer.result.status==="review"?"Usar precio de referencia de prueba":"Probar precio atípico (+25%)"}</Button>}
+              <p className="text-xs text-soft">Ejercicio sintético. No representa precios reales de SECOP.</p>
+              {!locked && <div className="mt-2 text-sm">Saldo del actor: {cop(actorRemaining)} · proveedor: {cop(providerRemaining)}
+                {blockers.map(b=><p className="text-destructive" key={String(b)}>{b}</p>)}</div>}
+            </div>
+            {pending ? <>
+              <label className="block">Motivo del revisor
+                <select value={reason} onChange={e=>setReason(e.target.value)} className={field}>
+                  <option value="">Selecciona una justificación simulada</option>
+                  <option>Entrega prioritaria documentada · SIM-URG</option>
+                  <option>Verificación de acceso fluvial · SIM-RÍO</option>
+                </select>
+              </label>
+              <label className="grid gap-1 text-sm">Justificación del revisor de prueba
+                <Input value={reason} onChange={e=>setReason(e.target.value)} maxLength={120} placeholder="Motivo de la excepción, sin datos privados"/></label>
+              <Button disabled={!reason.trim() || pending.price==="insufficient"} onClick={()=>{
+                const next = transition(s,{...demo(s,reason,"Revisor demo"),action:"resolve",id});
+                update(next);if(next.audit.at(-1)?.ok)go(2);
+              }}>Justificar y reservar como revisor</Button>
+              <Button variant="outline" onClick={()=>{
+                update(transition(s,{...demo(s,"Propuesta descartada"),action:"cancel-review",id}));
+                setSerial(serial+1);setReason("");
+              }}>Descartar propuesta</Button>
+            </> : reservation ? <Button onClick={()=>go(2)}>Ver reserva<ArrowRight/></Button> :
+              <Button disabled={!valid} onClick={reserve}>Evaluar y reservar {cop(offer.amount)}<ArrowRight/></Button>}
+          </>}
+          {stage===2 && <>
+            {selector}
+            <p className={card}>Reserva vigente: <strong>{cop(offer.amount)}</strong> · {actorLabel(actor)} · {bucket}. No se ha ejecutado ningún giro.</p>
+            {<Button onClick={()=>go(3)}>Conciliar factura<ArrowRight/></Button>}
+          </>}
+          {(stage===3 || stage===4) && reservation && <>
+            {selector}
+            <Supports key={id} state={s} setState={update} selected={id} decide={stage===4} onReview={()=>go(4)}/>
+          </>}
+          {(stage===2 || stage===4) && <Button variant="outline" onClick={nextPurchase}>Nueva compra</Button>}
+          {(stage===2 || stage===4) && <div className={card+" space-y-2"}>
+            <h3 className="font-semibold">Aportes y topes</h3>
+            {activity.unit==="litros" && !s.allocations.some(a=>a.id==="A2") && <p className="text-soft">Escenario adicional: la ONG solicita 7.500 litros en noviembre, a $2.000 por litro.</p>}
+            <div className="flex flex-wrap gap-2">
+              {activity.unit==="litros" && !s.allocations.some(a=>a.id==="A2") && <Button variant="outline" onClick={supplement}>Intentar otros $15 M</Button>}
+              {s.actors.some(a=>a.id==="ong" && (a.amount===50000000 || a.amount===75000000) && a.evidence==="SIM-B") && <Button variant="outline" onClick={()=>update(demoStep(s,hasExtra?"reduce":"extra"))}>{hasExtra?"Retirar aporte":"Añadir aporte de $25 M"}</Button>}
+            </div>
+            <Limits state={s} setState={update}/>
+            <details><summary>Reasignar topes sin cambiar el total</summary>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button variant="outline" onClick={()=>transfer(transferSource,bucket)}>5 puntos de {transferSource} a {bucket}</Button>
+                <Button variant="outline" onClick={()=>transfer(bucket,transferSource)}>5 puntos de {bucket} a {transferSource}</Button>
+              </div>
+            </details>
           </div>}
-          <div className="rounded-xl border p-4 text-sm">
-            <h4 className="font-semibold">Comparación de precio</h4>
-            {quote?.medianCents!=null ? <><div className="my-2 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Cotización</p><strong>{pesos(unitPrice)} COP</strong></div><div><p className="text-xs text-muted-foreground">Mediana de {quote.n} referencias sintéticas</p><strong>{pesos(quote.medianCents/100)} COP</strong></div></div><p className={price==="review"?"text-signal":"text-primary"}>{((quote.deviationBps??0)/100).toFixed(1)}% frente a mediana · {quote.reason}</p>{!pending && price==="review" && <Button className="mt-2" type="button" variant="outline" onClick={()=>patch("price",String(quote.medianCents!/100))}>Usar precio de referencia de prueba</Button>}</> : <p className="mt-2 text-signal">Sin comparables suficientes para esta propuesta. Se exige revisión antes de reservar.</p>}
-            <p className="mt-2 text-xs text-muted-foreground">No es un precio observado en SECOP ni una cotización de mercado real.</p>
-          </div>
-          {!pending ? <Button className="h-11 w-full" type="button" onClick={reserve} disabled={!valid}>Evaluar y reservar</Button> : <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium text-signal">Pendiente de revisión de precio · {cop(pending.amount)}</p><label className="grid gap-1 text-sm">Justificación del revisor de prueba<Input value={reviewReason} onChange={e=>setReviewReason(e.target.value)} placeholder="Motivo de la excepción"/></label><Button type="button" onClick={resolve} disabled={!reviewReason.trim()}>Resolver revisión y reservar</Button><Button type="button" variant="outline" onClick={()=>{const next=apply({...meta(state,"Propuesta descartada por el operador de prueba"),action:"cancel-review",id});if(next.audit.at(-1)?.ok){setProposals(rows=>rows.filter(p=>p.id!==id));setSerial(s=>s+1);setReviewReason("");}}}>Descartar propuesta</Button></div>}
         </section>
-        <aside className="space-y-4 min-w-0">
-          <div className="rounded-xl border bg-muted/40 p-4">
-            <p className="text-xs text-muted-foreground">Compromisos respaldados · COP</p><p className="text-2xl font-semibold">{cop(committed(state))}</p>
-            <div className="my-3 space-y-3">{funds.map(b=><div key={b.id}><div className="flex justify-between gap-2 text-sm"><span>{title(b.id)} · {state.buckets.find(x=>x.id===b.id)!.bps/100}%</span><strong>{cop(b.available)} libre</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-muted"><div className={b.excess?"h-full bg-destructive":"h-full bg-primary"} style={{width:(b.limit?Math.min(100,b.allocated/b.limit*100):b.allocated?100:0)+"%"}}/></div><p className="mt-1 text-xs text-muted-foreground">{cop(b.allocated)} reservado / {cop(b.limit)} tope</p>{b.excess>0&&<p className="text-sm text-destructive">Rubro congelado · exceso {cop(b.excess)}</p>}</div>)}</div>
-            <details className="border-t pt-3"><summary className="cursor-pointer text-sm font-medium">Gestionar aportes y topes</summary><div className="mt-3 space-y-2">
-              {state.actors.map(a=><p key={a.id} className="flex justify-between text-sm"><span>{title(a.id)}</span><strong>{cop(a.amount)}</strong></p>)}
-              <label className="grid gap-1 text-sm">Actor<select className={selectClass} value={actorId} onChange={e=>{setActorId(e.target.value);const a=state.actors.find(a=>a.id===e.target.value);setContribution(String(a?.amount??0));setContributionRef(a?.evidence??"");}}>{state.actors.map(a=><option key={a.id} value={a.id}>{title(a.id)}</option>)}{!state.actors.some(a=>a.id==="nuevo-privado")&&<option value="nuevo-privado">Nuevo aportante privado (prueba)</option>}</select></label>
-              <label className="grid gap-1 text-sm">Nuevo total del aporte (COP)<Input value={contribution} onChange={e=>setContribution(e.target.value)} inputMode="numeric"/></label>
-              <label className="grid gap-1 text-sm">Referencia de respaldo sintético<Input value={contributionRef} onChange={e=>setContributionRef(e.target.value)}/></label>
-              <Button variant="outline" type="button" disabled={!/^\d+$/.test(contribution)||!Number.isSafeInteger(Number(contribution))||!contributionRef.trim()} onClick={()=>apply({...meta(state,"Aporte de prueba actualizado"),action:"commit",actor:{id:actorId,amount:whole(contribution),evidence:contributionRef}})}>Actualizar aporte</Button>
-              <label className="grid gap-1 text-sm">Rubro<select className={selectClass} value={capBucket} onChange={e=>{setCapBucket(e.target.value);setCapValue(String((state.buckets.find(b=>b.id===e.target.value)?.bps??0)/100));}}>{state.buckets.map(b=><option key={b.id} value={b.id}>{title(b.id)}</option>)}</select></label>
-              <label className="grid gap-1 text-sm">Tope (% entero)<Input value={capValue} inputMode="numeric" onChange={e=>setCapValue(e.target.value)}/></label>
-              <Button variant="outline" type="button" disabled={!/^\d+$/.test(capValue)||whole(capValue)>100} onClick={()=>apply({...meta(state,"Tope de prueba actualizado"),action:"cap",bucket:capBucket,bps:whole(capValue)*100})}>Actualizar tope</Button>
-            </div></details>
-          </div>
-          <div className="rounded-xl border p-4 text-sm" aria-live="polite">
-            <h3 className="font-semibold">Resultado preventivo</h3>
-            <p className="mt-2 text-muted-foreground">Disponible por actor: {cop(Math.max(0,actorRemaining))} · proveedor: {cop(Math.max(0,providerRemaining))}</p>
-            {blockers.length ? <div className="mt-3 space-y-1 text-destructive">{blockers.map(b=><p key={String(b)}><CircleAlert className="inline size-4 mr-1"/>{b}</p>)}</div> : <p className="mt-3 text-primary"><CheckCircle2 className="inline size-4 mr-1"/>Cupo y proveedor de prueba compatibles.</p>}
-            {price!=="ok" && <p className="mt-2 text-signal">Precio pendiente de revisión.</p>}
-            {last&&<p className={"mt-3 border-t pt-3 font-medium "+(last.ok?"text-primary":"text-destructive")}>{last.ok?"Registrado: ":"Bloqueado: "}{last.reason}</p>}
-          </div>
-          <section className="rounded-xl border p-4">
-            <h3 className="font-semibold">2. Reservas, facturas y recibido</h3>
-            {state.allocations.length===0 ? <p className="mt-2 text-sm text-muted-foreground">Cuando registres una reserva, podrás conciliar una factura contra ella.</p> : <div className="mt-3 space-y-3">
-              <label className="grid gap-1 text-sm">Reserva<select className={selectClass} value={selected} onChange={e=>openAllocation(e.target.value,state)}>{state.allocations.map(a=><option key={a.id} value={a.id}>{a.id} · {title(a.bucket)} · {cop(a.amount)}</option>)}</select></label>
-              {allocation && <><p className="text-sm">Saldo por facturar: <strong>{cop(remaining)}</strong></p>
-                <label className="grid gap-1 text-sm">Número de factura sintética<Input value={billNumber} onChange={e=>setBillNumber(e.target.value)}/></label>
-                <label className="grid gap-1 text-sm">Importe facturado (COP)<Input value={billAmount} inputMode="numeric" onChange={e=>setBillAmount(e.target.value)}/></label>
-                <Button type="button" onClick={registerBill} disabled={!billNumber.trim()||whole(billAmount)<=0}>Registrar factura</Button>
-                <InvoiceLocal key={selected} state={state} onChange={next=>{setState(next);setBillAmount(String(allocation.amount-next.invoices.filter(i=>i.allocation===selected).reduce((n,i)=>n+i.amount,0)));}} allocationId={selected}/>
-                {allocationInvoices.map(i=><div key={i.cufe} className="rounded-lg border p-3 text-sm">
-                  <p className="font-medium">{i.number} · {cop(i.amount)}</p><p className="text-muted-foreground">{i.authorized?"Autorizada en simulación":i.received?"Recibido registrado":"Falta recibido"}</p>
-                  {!i.received&&<><label className="mt-2 grid gap-1">Referencia de recibido sintético<Input value={receipt} onChange={e=>setReceipt(e.target.value)}/></label><Button className="mt-2" type="button" variant="outline" disabled={!receipt.trim()} onClick={()=>{apply({...meta(state,"Recibido de prueba: "+receipt),action:"receipt",cufe:i.cufe});setReceipt("");}}>Confirmar recibido</Button></>}
-                  {i.received&&!i.authorized&&<Button className="mt-2" type="button" onClick={()=>apply({...meta(state,"Autorización simulada, sin giro"),action:"authorize",cufe:i.cufe})}>Autorizar en simulación</Button>}
-                  <Button className="mt-2 ml-1" type="button" variant="ghost" onClick={()=>apply({...meta(state,"Comprobación de factura repetida"),action:"invoice",invoice:{allocation:i.allocation,provider:i.provider,number:i.number,cufe:i.cufe,amount:i.amount,verified:i.verified}})}>Comprobar duplicado</Button>
-                </div>)}
-              </>}
-            </div>}
-          </section>
-        </aside>
+        <Budget ledger={s} selected={id} bucket={bucket} reset={reset}/>
       </div>
-      <details className="mt-5 border-t pt-3 text-sm"><summary className="cursor-pointer font-medium">Historial de decisiones ({state.audit.length})</summary><ol className="mt-2 divide-y">{state.audit.map((a,i)=><li key={i} className="py-2">{a.at.slice(11,19)} UTC · {a.by} · {a.ok?"Aceptado":"No aplicado"}: {a.reason}</li>)}</ol></details>
-      <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!state.audit.length} onClick={download}>Exportar expediente de prueba</Button><Button type="button" variant="ghost" onClick={()=>{setState(demoLedger());setForm(initial);setSerial(1);setProposals([]);setSelected("");setReviewReason("");setReceipt("");setActorId("ong");setContribution("75000000");setContributionRef("SIM-B");setCapBucket("agua");setCapValue("40");}}>Reiniciar sesión</Button></div>
     </DialogContent>
   </Dialog>;
 }

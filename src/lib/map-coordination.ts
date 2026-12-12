@@ -1,30 +1,9 @@
-import { coordinate, type Activity } from "./coordination";
 import { resolveMunicipality } from "./canonical";
 import { supplierEvidence } from "./supplier";
 import { dossier, validReference } from "@/app/data";
 import type { Stats } from "./queries";
 import type { MapRow } from "./map-values";
 import { key } from "./territory";
-
-// Run on the server: the UI receives the result, not a full geographic directory.
-export function coordinationExercise() {
-  const proposal: Activity = {
-    eventId:"SIM-CHOCO", actorId:"Alcaldía", activityId:"A", needId:"agua",
-    executionCode:"27001", start:"2026-10-01", end:"2026-10-31",
-    status:"committed", quantity:30, unit:"litros", source:"Propuesta de prueba",
-  };
-  const delivered: Activity = {...proposal, actorId:"ONG", activityId:"B", status:"delivered", quantity:70, source:"Recibido de prueba"};
-  const target = {required:80,source:"Necesidad de prueba"};
-  const first = coordinate(proposal,[delivered],"complete",target);
-  const revised = coordinate({...proposal,quantity:first.gap},[delivered],"complete",target);
-  return {
-    executionCode: proposal.executionCode, start:proposal.start, end:proposal.end, unit:proposal.unit,
-    proposal:proposal.quantity, required:target.required, delivered:first.delivered,
-    gap:first.gap, reason:first.reason, revised:revised.reason,
-  };
-}
-
-export type MapDemo = ReturnType<typeof coordinationExercise>;
 
 /** The top contracts have no execution geometry. A municipal slice is valid
  * only when the whole filtered result reconciles to one unambiguous seat. */

@@ -1,4 +1,5 @@
 import { cachedAggregate, validateAggregateFilters, type Cached } from "@/lib/aggregate-cache";
+import { publicId } from "@/lib/explorer";
 import { publicTerm } from "@/lib/search-terms";
 import { publicInputError, cleaned } from "@/lib/public-input";
 import { dashboardFilters, dataSource } from "@/lib/observatory";
@@ -46,10 +47,6 @@ export function sourceMetadata(data: Stats & Partial<Pick<Cached,"cache">>) {
 }
 
 // Only official public identifiers and the simulator's fixtures may be emitted.
-function publicId(id: string) {
-  return typeof id === "string" && /^(?:secop_ii:CO1\.PCCNTR\.\d{1,18}|secop_i:\d{2}-\d{1,3}-\d{1,16}(?:-\d{1,16})?|SIM-\d{1,6})$/i.test(id);
-}
-
 export function validReference(id: string) {
   return publicId(id) || /^[a-z]{1,24}$/i.test(id); // unrecognized short references resolve to 404
 }

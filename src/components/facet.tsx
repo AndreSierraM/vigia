@@ -38,7 +38,7 @@ export function Facet({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button variant="outline" aria-label={label} className="h-9 w-52 justify-between gap-2 px-3 font-normal" />
+          <Button variant="outline" aria-label={label} className="h-10 w-52 border-input bg-card justify-between gap-2 px-3 font-normal" />
         }
       >
         <span className={`truncate ${value ? "" : "text-muted-foreground"}`}>{selected?.label ?? all}</span>

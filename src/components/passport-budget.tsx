@@ -1,0 +1,75 @@
+"use client";
+
+import { Ban, CheckCircle2, Download, Printer, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { balances, committed, type Ledger } from "@/lib/ledger";
+import { publicHistory } from "@/lib/passport";
+import { cop, number } from "@/lib/format";
+
+function download(s:Ledger) {
+  const href = URL.createObjectURL(new Blob([JSON.stringify(publicHistory(s),null,2)],{type:"application/json"}));
+  const link = document.createElement("a");
+  link.href=href;
+  link.download="vigia-simulacion.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+}
+
+function Trail({ledger}:{ledger:Ledger}) {
+  return <ol className="divide-y">{ledger.audit.map((item,i)=><li className="py-2" key={i}>
+    <span className="block text-soft">{item.at.slice(11,19)} UTC · {item.by}</span>
+    {item.ok ? "Aceptado" : "No aplicado"}: {item.reason}
+    {item.before != null && item.after != null && <p className="text-xs text-soft">
+      {item.action==="transfer" || item.action==="cap"
+        ? "Tope: "+item.before/100+"% → "+item.after/100+"%"
+        : (item.action==="commit" ? "Aporte" : item.action==="invoice" ? "Facturado" : "Disponible")+": $"+number(item.before)+" → $"+number(item.after)}
+    </p>}
+  </li>)}</ol>;
+}
+
+export function Budget({ledger,selected,bucket,reset}:{ledger:Ledger;selected:string;bucket:string;reset:()=>void}) {
+  const rows = balances(ledger);
+  const last = ledger.audit.at(-1);
+  const invoices = ledger.invoices.filter(i=>i.allocation===selected);
+  const invoice = invoices.find(i=>!i.authorized) ?? invoices.at(-1);
+  const Icon = last?.ok ? CheckCircle2 : Ban;
+  const outcome = invoice?.authorized ? "Autorizada en simulación" : invoice?.received ?
+    "Recibido registrado" : invoice ? "Falta recibido" : ledger.pending.length ? "Precio en revisión" : "Sin factura";
+  return <>
+    <aside className="min-w-0 rounded-xl bg-muted p-3 text-xs md:max-h-full md:overflow-auto md:p-5 print:hidden">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold">Comprometido · {cop(committed(ledger))}</h3>
+        <span>{outcome}</span>
+      </div>
+      <table className="mt-2 w-full text-right tabular-nums">
+        <thead className="text-soft"><tr><th className="text-left">Rubro</th><th>Tope</th><th>Reserva</th><th>Saldo</th></tr></thead>
+        <tbody>{rows.map((r,i)=><tr key={r.id} className={r.id===bucket ? "font-bold text-primary" : "text-soft max-md:hidden"}>
+          <th scope="row" className="py-1.5 text-left font-medium capitalize">{r.id} {ledger.buckets[i].bps/100}%</th>
+          <td>{cop(r.limit)}</td><td>{cop(r.allocated)}</td><td>{cop(r.available)}</td>
+        </tr>)}</tbody>
+      </table>
+      {rows.filter(r=>r.excess>0).map(r=><p key={r.id} className="font-semibold text-destructive">Rubro congelado: {r.id} excede el tope por ${number(r.excess)}.</p>)}
+      <div role="status" className="mt-1 border-t border-foreground/15 py-2 md:mt-3 md:text-sm">
+        {last ? <p className={last.ok?"text-primary":"text-destructive"}><Icon className="mr-1 inline size-4" aria-hidden/>
+          <strong>{last.ok?"Registrado":"Bloqueado"}:</strong> {last.reason}</p> : "Sin movimientos. El saldo se recalcula al cambiar los aportes."}
+      </div>
+      <details><summary className="py-1 font-medium">Historial de la sesión ({ledger.audit.length})</summary>
+        <div className="max-h-40 overflow-auto" tabIndex={0}><Trail ledger={ledger}/></div>
+      </details>
+      <div className="mt-2 flex flex-wrap gap-1">
+        <Button variant="outline" size="sm" aria-label="Descargar historial JSON" onClick={()=>download(ledger)}><Download/>JSON</Button>
+        <Button variant="outline" size="sm" onClick={()=>window.print()}><Printer/>Imprimir</Button>
+        <Button variant="ghost" size="sm" onClick={reset}><RotateCcw/>Reiniciar</Button>
+      </div>
+    </aside>
+    <section className="hidden print:block">
+      <h1>Vigía · Pasaporte de compra · SIM-CHOCO</h1>
+      <p>{outcome} · Simulación. No certifica un proveedor ni ordena un giro.</p>
+      <p>Total comprometido: ${number(committed(ledger))} COP</p>
+      {rows.map(r=><p key={r.id}>{r.id}: tope ${number(r.limit)} · reservado ${number(r.allocated)} · exceso ${number(r.excess)}</p>)}
+      {ledger.allocations.map((a,i)=><p key={i}>Reserva {i+1} · {a.bucket} · {a.activity?.quantity} {a.activity?.unit} · ${number(a.amount)}</p>)}
+      {ledger.invoices.map((i,n)=><p key={n}>Factura {n+1} · {i.allocation} · ${number(i.amount)} · Recibido: {i.received ? "sí":"no"} · Autorizada: {i.authorized?"sí":"no"}</p>)}
+      <h2>Registro de decisiones</h2><Trail ledger={{...ledger,audit:publicHistory(ledger).audit.map(e=>({...e,target:""}))}}/>
+    </section>
+  </>;
+}

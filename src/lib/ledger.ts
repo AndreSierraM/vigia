@@ -2,10 +2,12 @@ import { syntheticPriceComparison } from "./pricing";
 import { evaluate } from "./preventive";
 import type { ExtractedInvoice } from "./invoice";
 
-type Actor = { id: string; amount: number; evidence: string };
+import type { Activity } from "./coordination";
+
+export type Actor = { id: string; amount: number; evidence: string; type?: "Estado" | "ONG" | "Cooperación" | "Privado"; role?: "Aportante" | "Ejecutor" | "Receptor" };
 type Supplier = { id: string; verified: boolean; limit: number; late: boolean };
-type Allocation = { id: string; amount: number; actor: string; provider: string; bucket: string };
-type Purchase = Allocation & { price: "ok" | "review" | "insufficient" };
+type Allocation = { activity?: Activity; id: string; amount: number; actor: string; provider: string; bucket: string };
+export type Purchase = Allocation & { price: "ok" | "review" | "insufficient" };
 type Bill = { amount: number; allocation: string; number: string; cufe: string; provider: string; verified: boolean };
 type Invoice = Bill & { received: boolean; authorized: boolean };
 type Event = {
@@ -24,6 +26,8 @@ export type Ledger = {
 };
 export type Command = { by: string; at: string; reason: string; emergency: string } & (
   | { action: "commit"; actor: Actor }
+  | { action: "supplier"; id:string }
+  | { action: "transfer"; from:string; to:string; bps:number }
   | { action: "cap"; bucket: string; bps: number }
   | { action: "reserve"; purchase: Purchase }
   | { action: "resolve"; id: string }
@@ -65,7 +69,7 @@ export function demoLedger(): Ledger {
 
 // Session-only simulation. Failures append evidence but never mutate balances or existing records.
 export function transition(s: Ledger, c: Command): Ledger {
-  const target = c.action === "commit" ? c.actor.id : c.action === "cap" ? c.bucket :
+  const target = c.action === "supplier" ? c.id : c.action === "transfer" ? c.to : c.action === "commit" ? c.actor.id : c.action === "cap" ? c.bucket :
     c.action === "reserve" ? c.purchase.id : (c.action === "resolve" || c.action === "cancel-review") ? c.id :
     c.action === "invoice" ? c.invoice.number : normalize(c.cufe).slice(-6);
   const record = (ok: boolean, reason: string, change: Partial<Ledger> = {}, before?: number, after?: number): Ledger =>
@@ -73,12 +77,24 @@ export function transition(s: Ledger, c: Command): Ledger {
   const reject = (reason: string) => record(false, reason);
   if (!c.reason.trim() || !c.by.trim() || !Number.isFinite(Date.parse(c.at))) return reject("Faltan motivo, fecha o responsable");
   if (c.emergency !== s.emergency || !target.trim()) return reject("Emergencia o identificador inválido");
+  if (c.action === "supplier") {
+    if (!/^SIM-P-\d{1,4}$/.test(c.id) || s.suppliers.some(p => p.id === c.id)) return reject("Código de proveedor inválido o repetido");
+    return record(true, c.reason, {suppliers:[...s.suppliers,{id:c.id, verified:true, late:true, limit:5000000}]});
+  }
+  if (c.action === "transfer") {
+    const source = s.buckets.find(b=>b.id === c.from);
+    const destination = s.buckets.find(b=>b.id === c.to);
+    if (!source || !destination || source === destination || !money(c.bps) || !c.bps || source.bps < c.bps)
+      return reject("La reasignación debe conservar el presupuesto");
+    const buckets = s.buckets.map(b=>b === source ? {...b,bps:b.bps-c.bps} : b === destination ? {...b,bps:b.bps+c.bps} : b);
+    return record(true, c.reason, {buckets}, destination.bps,destination.bps+c.bps);
+  }
   if (c.action === "commit") {
     const actor = c.actor;
     if (!actor.evidence.trim() || !money(actor.amount)) return reject("Aporte inválido o sin respaldo");
     const prior = s.actors.find(a => a.id === actor.id);
     if (s.actors.some(a => a.id !== actor.id && a.evidence === actor.evidence)) return reject("Soporte de aporte repetido");
-    const actors = [...s.actors.filter(a => a.id !== actor.id), { ...actor }];
+    const actors = prior ? s.actors.map(a => a === prior ? {...prior,...actor} : a) : [...s.actors, { ...actor }];
     if (!money(committed(s) - (prior?.amount ?? 0) + actor.amount)) return reject("Total fuera del rango exacto");
     return record(true, c.reason, { actors }, prior?.amount ?? 0, actor.amount);
   }
@@ -99,7 +115,11 @@ export function transition(s: Ledger, c: Command): Ledger {
     const item = c.action === "resolve" ? s.pending.find(p => p.id === c.id) : c.purchase;
     if (!item) return reject("No existe una revisión pendiente");
     if (c.action === "resolve" && c.by !== "Revisor demo") return reject("Solo el revisor demo puede resolver el precio");
-    const { id, actor, provider, amount, bucket } = item;
+    if (c.action === "resolve" && item.price === "insufficient") return reject("Faltan comparables: una nota no sustituye la evidencia");
+    const { id, actor, provider, amount, bucket, activity } = item;
+    if (activity && (activity.actorId !== actor || activity.needId !== bucket || activity.eventId !== s.emergency ||
+      !activity.executionCode || !activity.quantity || activity.quantity < 0 || !Number.isSafeInteger(activity.quantity)))
+      return reject("La actividad no coincide con la solicitud");
     const prior = s.allocations.find(p => p.id === id);
     if (prior) {
       return prior.amount === amount && prior.bucket === bucket && prior.actor === actor && prior.provider === provider
@@ -122,7 +142,7 @@ export function transition(s: Ledger, c: Command): Ledger {
       if (s.pending.some(p => p.id === id)) return reject("Solicitud en revisión: requiere resolución explícita");
       if (item.price !== "ok") return record(false, item.price === "review" ? "Posible sobreprecio: revisar" : "Precio sin evidencia suficiente", { pending: [...s.pending, { ...item }] });
     }
-    return record(true, c.reason, { allocations: [...s.allocations, { id, actor, provider, amount, bucket }], pending: s.pending.filter(p => p.id !== id) }, fund.available, fund.available - amount);
+    return record(true, c.reason, { allocations: [...s.allocations, { id, actor, provider, amount, bucket, ...(activity && {activity:{...activity}}) }], pending: s.pending.filter(p => p.id !== id) }, fund.available, fund.available - amount);
   }
   if (c.action === "invoice") {
     const bill = c.invoice;
@@ -143,6 +163,8 @@ export function transition(s: Ledger, c: Command): Ledger {
   if (invoice.authorized) return reject("Factura ya autorizada; no se repite la operación");
   if (c.action === "authorize") {
     if (!invoice.received) return reject("Falta constancia de recibido");
+    if (reservation.activity && sum(s.invoices.filter(b => b.allocation === invoice.allocation)) !== reservation.amount)
+      return reject("La facturación no cubre la reserva completa");
     if (availableActor(reservation.actor) < 0 || funds.find(f => f.id === reservation.bucket)?.excess) return reject("Autorización congelada por exceso de cupo");
   } else if (invoice.received) return reject("Recibido ya registrado");
   const invoices = s.invoices.map(f => f === invoice ? { ...f, received: true, authorized: c.action === "authorize" } : f);
@@ -157,6 +179,15 @@ const context = (s: Ledger, reason: string, at = new Date().toISOString()) =>
 export function postInvoice(s: Ledger, invoice: ExtractedInvoice, at?: string, allocationId = "A1"): Ledger {
   const reservation = s.allocations.find(row => row.id === allocationId);
   if (!reservation || invoice.bucket !== reservation.bucket) return { ...s, audit: [...s.audit, { action: "invoice", target: invoice.number, reason: "El rubro no coincide con la reserva seleccionada", ok: false, by: "Gestor demo", at: at ?? new Date().toISOString() }] };
+  // The physical demo has an explicit quantity. Editable reservations without
+  // activity metadata retain the original cumulative partial-billing policy.
+  if (reservation.activity) {
+    const { unit, quantity } = reservation.activity;
+    const units = unit === "litros" ? ["LTR"] : unit === "kits" ? ["KIT", "EA"] : unit === "caja" ? ["XBX", "BX"] : [];
+    if (invoice.total !== reservation.amount || invoice.lines.some(line => !units.includes(line.unit)) ||
+        invoice.lines.reduce((sum,line) => sum + line.quantity, 0) !== quantity)
+      return { ...s, audit: [...s.audit, { action:"invoice", target:allocationId, reason:"Importe, unidad o cantidad distintos de la reserva", ok:false, by:"Gestor demo", at:at ?? new Date().toISOString() }] };
+  }
   return transition(s, { ...context(s, "Factura registrada · DIAN simulada", at), action: "invoice",
     invoice: { allocation: allocationId, number: invoice.number, cufe: invoice.cufe, provider: invoice.provider, amount: invoice.total, verified: true } });
 }

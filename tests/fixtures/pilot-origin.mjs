@@ -7,9 +7,19 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(request.url);
   if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return local(input, init);
   if (url.origin === "https://clickhouse.usecroma.com" && url.pathname === "/api/stats" &&
-      ["", "?q=agua"].includes(url.search) && request.method === "GET" &&
+      ["", "?q=agua", "?municipio=QUIBDO&q=agua","?municipio=QUIBDO"].includes(url.search) && request.method === "GET" &&
       !request.headers.has("cookie") && !request.headers.has("authorization")) {
-    return new Response(data,{headers:{"Content-Type":"application/json"}});
+    const sample = JSON.parse(data);
+    if (!url.searchParams.has("municipio")) {
+      sample.municipalities.push({...sample.municipalities[0],name:"Istmina",amount:50000,emergency_amount:50000,amount_per_person:0.5});
+      for(const row of [sample.summary,sample.weeks[0],sample.modalities[0],sample.providers[0]]) {
+        row.amount+=50000; row.contracts+=1;
+        if("emergency_amount" in row) row.emergency_amount+=50000;
+      }
+      sample.summary.direct_amount+=50000;
+      sample.summary.emergency_contracts+=1;
+    }
+    return Response.json(sample);
   }
   // Next's own version check is not a Vigía request. Refuse it offline.
   if (url.href === "https://registry.npmjs.org/-/package/next/dist-tags") return new Response(null,{status:503});

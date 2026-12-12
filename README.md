@@ -4,15 +4,11 @@
 
 > Estado: piloto en Chocó. Mapa nacional con geometrías DANE, expedientes públicos, cobertura por señal, simulador de cupos y lectura local de XML sintético. No hay autorización de pagos, persistencia, validación DIAN/RUES ni extracción IA en producción.
 
-## Dirección de producto vigente (issues #14–#18)
+## Alcance del piloto
 
-**Vigía es una plataforma especializada en inteligencia territorial y control previo del gasto de emergencia.** Su misión es proteger la capacidad de respuesta de la población afectada, no clasificar gobiernos como corruptos. Alcance nacional, piloto verificable en Chocó; cobertura explícita por fuente y territorio.
-
-- Explorar: mapa nacional como entrada, con necesidades, actores, contratación y señales; clic a expediente y evidencia. Sin login para datos públicos.
-- Verificar: una acción contextual para evaluar proveedor, precio, rubro, cupo y coordinación; registrar asignación, factura y recibido, y bloquear o autorizar dentro de una sesión de demostración auditable. No es un giro real.
-- Metodología: fuentes, fechas, cobertura, reglas, score desglosado, limitaciones y mecanismo de corrección. No inferir fraude de un score.
-
-Usuario principal: coordinador de emergencia y responsable financiero. Ciudadanía, periodistas y organismos de control consultan una versión pública minimizada. La coordinación 4W permite descubrir solapamientos entre actores sin presumir duplicidad. Mapa interactivo MapLibre/DIVIPOLA y motores SQL/TypeScript reutilizan el núcleo existente. Nada de ERP, chatbot genérico ni herramientas aisladas. La IA ayuda a extraer y clasificar con evidencia; las reglas determinísticas deciden. DIAN/RUES simulados conforme al reto. No declarar cobertura nacional, transacciones, integración o alertas reales antes de verificar.
+- **Explorar.** Mapa de Colombia, datos de contratación por sede en Chocó. Navega por municipio y contrasta los expedientes con SECOP. Una mención de emergencia no prueba relación con el sismo, y el monto contratado no demuestra un pago.
+- **Verificar compra.** Sesión voluntaria con datos de prueba, independiente del mapa y de los proveedores reales. Sus acciones no autorizan desembolsos ni consultan DIAN o RUES.
+- **Método.** Fuentes, cobertura, señales ponderadas con evidencia y limitaciones. Un dato ausente no equivale a bajo riesgo. El puntaje no atribuye fraude.
 
 Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–#10 control e IA, #11–#12 mapa/producto, #14–#18 requisitos transversales desde el inicio, #13 validación/release. [Épica #1](https://github.com/AndreSierraM/vigia/issues/1).
 
@@ -30,20 +26,14 @@ Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–
 | Viabilidad | 15% | Complementar SECOP, operar de forma independiente y conservar auditoría. |
 | Pitch | 10% | Mostrar el ciclo completo en 60–90 segundos. |
 
-## Producto
-
-El mapa usa geometrías simplificadas del DANE, MapLibre bajo demanda, alternativa SVG y una lista navegable. El ejercicio de coordinación 4W contrasta una posible superposición y una propuesta complementaria con datos simulados; no bloquea compras ni acredita entregas reales. La cobertura analítica nacional sigue pendiente. Se reutilizan las consultas, filtros y componentes de Croma. Cuando no hay CLICKHOUSE_URL, la aplicación usa la API pública compartida de Croma (solo lectura, caché de una hora). Las señales se calculan sobre los resultados actuales sin consultas adicionales.
-
 ## Interfaz
 
-[Especialización, benchmark y arquitectura de información](docs/PLATFORM.md) · [Backlog](https://github.com/AndreSierraM/vigia/issues).
+El mapa utiliza límites simplificados del DANE, MapLibre bajo demanda, SVG de respaldo y una lista accesible. La geografía nacional no significa cobertura analítica nacional. Sin `CLICKHOUSE_URL`, la consulta usa Croma público en modo lectura. La [caché acotada](docs/AGGREGATE_CACHE.md) permite 60 s para agregados sin búsqueda, identifica respuestas antiguas y no oculta fallas del origen.
 
-Nueva página cívica: verificador interactivo, observatorio, filtros y evidencia SECOP. [Dirección visual y alcance](docs/FRONTEND.md). La simulación es independiente de la disponibilidad del observatorio.
-
-- Mapa → Ver Chocó → municipio → Ver evidencia. Abre un expediente para contrastar su objeto y firma. Un importe contratado no representa dinero pagado.
-- Verificar compra → reservar → registrar factura → confirmar recibido → autorizar. Todo ocurre en memoria y con datos simulados. Para probar el XML, reserva primero y usa «Verificar una factura de prueba» en lugar de «Registrar factura».
-- `/api/stats` y `/api/v1/stats`: agregados y muestra minimizada con filtros públicos por municipio, modalidad, emergencia y texto. `/api/v1/passport?id=...`: expediente de un contrato destacado con los mismos filtros. Los históricos de proveedores se limitan a una referencia fechada sin consulta a servicios de pago. La fecha de firma no es una fecha de actualización.
-- Las fichas públicas y el historial de simulación se descargan por separado. No comparten proveedores ni documentos. No introduzcas datos personales en búsquedas públicas.
+- **Mapa → Ver Chocó → municipio → Ver evidencia.** Abre un expediente para comprobar los datos y descargar su ficha. La fuente compartida solo ofrece hasta 12 destacados por consulta, sin paginación. Usa un filtro para consultar otro conjunto. **ID** busca una referencia pública canónica en esa selección, no en todos los contratos nacionales.
+- **Verificar compra** abre el ejercicio separado. El historial y los archivos de prueba no se publican en el expediente real. Recargar borra el estado de la sesión.
+- `/api/stats` y `/api/v1/stats`: agregados minimizados por municipio, modalidad, mención de emergencia y término público. `/api/v1/passport?id=...`: expediente con los mismos filtros. No introduzcas información personal.
+- [Flujo, referencias y límites de búsqueda](docs/FRONTEND.md) · [Diseño](docs/VISUAL_REVIEW.md) · [Arquitectura](docs/PLATFORM.md) · [Backlog](https://github.com/AndreSierraM/vigia/issues).
 
 ## Documentación
 

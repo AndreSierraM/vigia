@@ -21,7 +21,7 @@ export function InvoiceLocal({ state, onChange, allocationId = "A1" }: { state: 
   const bill = result?.invoice;
   return <details className="my-4 rounded-md border border-line p-4 text-sm">
     <summary className="cursor-pointer font-medium">Importar XML de factura (opcional)</summary>
-    <p className="my-3 text-soft">Solo archivos sintéticos, hasta 1 MB. El XML de ejemplo corresponde a la antigua reserva de agua de $48 M; no se aceptará si no coincide con proveedor, rubro y saldo de tu reserva. Lectura local; DIAN simulada.</p>
+    <p className="my-3 text-soft">Solo archivos sintéticos, hasta 1 MB. El XML de ejemplo requiere una reserva de agua de 24.000 litros por $48 M con el primer proveedor. Se validan proveedor, rubro, unidades, cantidad y total. Lectura local; DIAN simulada.</p>
     <div className="flex flex-wrap items-center gap-3">
       <a className="underline" href="/factura-simulada.xml" download>Descargar XML de ejemplo</a>
       <label className="grid min-w-0 gap-2 font-medium">Elegir archivo

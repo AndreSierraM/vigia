@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { mapBounds, toGeoJSON } from "@/lib/map-geojson";
@@ -12,22 +12,34 @@ type Props = {
   data: Map<string, Datum>;
   metric: Metric;
   max: number;
-  highlighted?: string;
+  selected?: string;
+  hovered?: string;
+  compared?: string;
+  camera?: string;
+  restore: number;
+  onCamera: (view: string) => void;
   focus?: Shape;
   onSelect: (shape: Shape) => void;
-  onHover: (code: string) => void;
+  onHover: (code: string, x?:number, y?:number) => void;
   onReady: (ready: boolean) => void;
 };
 
 // SVG + the HTML list remain available until a real, styled WebGL frame loads.
-export function MapLibreView({ geo, label, data, metric, max, highlighted, focus, onSelect, onHover, onReady }: Props) {
+export function MapLibreView({ geo, label, data, metric, max, selected, hovered, compared, camera, restore, onCamera, focus, onSelect, onHover, onReady }: Props) {
   const container = useRef<HTMLDivElement>(null);
   // GL style is destroyed by remove() before React runs the remaining cleanups.
   const attached = useRef<GLMap | null>(null);
   const [live, setLive] = useState<GLMap | null>(null);
+  const geojson = useMemo(() => toGeoJSON(geo), [geo]);
+  const shapes = useMemo(() => new Map(geo.features.map(s => [s.code, s])), [geo]);
+  const saveCamera = useEffectEvent(onCamera);
   const select = useEffectEvent(onSelect);
   const hover = useEffectEvent(onHover);
   const ready = useEffectEvent(onReady);
+  const resize = useEffectEvent((instance: import("maplibre-gl").Map) => {
+    instance.resize();
+    if (!camera) instance.fitBounds(mapBounds(geo, focus?.box), { padding: 9, duration: 0 });
+  });
 
   useEffect(() => {
     const element = container.current;
@@ -51,21 +63,25 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
       const { Map, NavigationControl } = await import("maplibre-gl");
       if (stopped || !element) return;
       const instance = new Map({
-        container: element, bounds: mapBounds(geo), fitBoundsOptions: { padding: 20 },
+        container: element, bounds: mapBounds(geo), fitBoundsOptions: { padding: 9 },
         attributionControl: false, renderWorldCopies: false, maxZoom: 14, dragRotate: false,
         touchPitch: false, pitchWithRotate: false, scrollZoom: false, doubleClickZoom: false,
         locale: { "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar",
           "Map.Title": "Mapa de contratación", "Map.KeyboardHelp": "Usa las flechas para desplazar el mapa." },
         style: {
           version: 8,
-          sources: { dane: { type: "geojson", data: toGeoJSON(geo), tolerance: 0.15 } },
+          sources: { dane: { type: "geojson", data: geojson, tolerance: 0.15 } },
           layers: [
-            { id: "fondo", type: "background", paint: { "background-color": "#f1f5ef" } },
+            { id: "fondo", type: "background", paint: { "background-color": "#edf3f3" } },
             { id: "areas", type: "fill", source: "dane", paint: {
               "fill-color": ["coalesce", ["feature-state", "color"], "#d8deda"] } },
             { id: "bordes", type: "line", source: "dane", paint: {
-              "line-color": ["case", ["boolean", ["feature-state", "active"], false], "#b9570e", "#ffffff"],
-              "line-width": ["case", ["boolean", ["feature-state", "active"], false], 2.6, 0.85] } },
+              "line-color": ["case", ["boolean", ["feature-state", "selected"], false], "#102e2a",
+                ["boolean", ["feature-state", "compared"], false], "#335cb2",
+                ["boolean", ["feature-state", "hovered"], false], "#996519", "#ffffff"],
+              "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 2.8,
+                ["boolean", ["feature-state", "compared"], false], 2.6,
+                ["boolean", ["feature-state", "hovered"], false], 1.8, 0.9] } },
           ],
         },
       });
@@ -75,17 +91,33 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
       instance.on("error", dispose);
       instance.on("webglcontextlost", dispose);
       instance.on("click", "areas", e => {
-        const shape = geo.features.find(f => f.code === e.features?.[0]?.properties.code);
+        const shape = shapes.get(e.features?.[0]?.properties.code);
         if (shape) select(shape);
       });
+      let last = "";
+      function clearHover() {
+        if (!last) return;
+        last = "";
+        instance.getCanvas().style.cursor = "";
+        hover("");
+      }
       instance.on("mousemove", "areas", e => {
+        const code = e.features?.[0]?.properties.code ?? "";
+        if (last === code || instance.isMoving()) return;
+        last = code;
         instance.getCanvas().style.cursor = "pointer";
-        hover(e.features?.[0]?.properties.code ?? "");
+        hover(code, e.point.x, e.point.y);
       });
-      instance.on("mouseleave", "areas", () => { instance.getCanvas().style.cursor = ""; hover(""); });
+      instance.on("mouseleave", "areas", clearHover);
+      instance.on("movestart", clearHover);
+      instance.on("moveend", e => {
+        if (stopped || attached.current !== instance || !e.originalEvent) return;
+        const { lng, lat } = instance.getCenter();
+        saveCamera([lng, lat, instance.getZoom()].map(n => n.toFixed(5)).join(","));
+      });
       instance.once("load", () => {
         if (stopped) return;
-        observer = new ResizeObserver(() => { if (!stopped) instance.resize(); });
+        observer = new ResizeObserver(() => { if (!stopped) resize(instance); });
         observer.observe(element);
         attached.current = instance;
         setLive(instance);
@@ -93,7 +125,7 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
     }
     init().catch(dispose);
     return dispose;
-  }, [geo]);
+  }, [geo, geojson, shapes]);
 
   useEffect(() => {
     if (!live || attached.current !== live) return;
@@ -105,16 +137,25 @@ export function MapLibreView({ geo, label, data, metric, max, highlighted, focus
   }, [live, data, geo, metric, max]);
 
   useEffect(() => {
-    if (!live || attached.current !== live || !highlighted) return;
-    const id = { source: "dane", id: Number(highlighted) };
-    live.setFeatureState(id, { active: true });
-    return () => { if (attached.current === live) live.setFeatureState(id, { active: false }); };
-  }, [live, highlighted]);
+    if (!live || attached.current !== live) return;
+    const state = (on: boolean) => {
+      for (const [name, code] of Object.entries({ selected, hovered, compared })) {
+        if (code) live.setFeatureState({ source:"dane", id:Number(code) }, { [name]:on });
+      }
+    };
+    state(true);
+    return () => { if (attached.current === live) state(false); };
+  }, [live, selected, hovered, compared]);
 
   useEffect(() => {
     if (!live || attached.current !== live) return;
-    live.fitBounds(mapBounds(geo, focus?.box), { padding: 20, duration: 0 });
-  }, [live, geo, focus]);
+    if (camera) {
+      const [lng, lat, zoom] = camera.split(",").map(Number);
+      live.jumpTo({ center:[lng, lat], zoom });
+    } else {
+      live.fitBounds(mapBounds(geo, focus?.box), { padding: 9, duration: 0 });
+    }
+  }, [live, geo, focus, camera, restore]);
 
   return <div ref={container} aria-label={label} style={{ position: "absolute", inset: 0 }} />;
 }

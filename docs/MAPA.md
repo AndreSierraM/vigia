@@ -38,13 +38,15 @@ Pendientes para ampliar cobertura: agregados nacionales y fuentes 4W reales con 
 
 `GET /api/v1/territorios?nivel=municipio&departamento=27&bbox=-76.7,5.68,-76.64,5.71`. Nivel por defecto: `departamento`. El nivel `municipio` requiere el código departamental de dos dígitos. El recuadro WGS84 opcional sigue el orden oeste,sur,este,norte y selecciona por intersección de envolventes (puede incluir territorios vecinos), no por puntos ni por prorrateo. Admite los filtros públicos `municipio`, `modalidad`, `emergencia` y `q`; no acepta parámetros desconocidos ni repetidos. `covered` cuenta territorios con métricas disponibles entre los `total` visibles. Una zona fuera del piloto devuelve `metrics: null` sin consultar Croma. La página reutiliza los mismos agregados en memoria; no hace una segunda petición a esta ruta.
 
-## Cobertura de señales y ejercicio 4W
+## Cobertura de señales
 
 **Cobertura de señales · destacados** no califica territorios ni proveedores. Reutiliza la evaluación del expediente y la evidencia pública local, sin enriquecer contratos mediante nuevas consultas pagas. El denominador es la suma del peso de las señales aplicables para los contratos destacados de la consulta, no el universo SECOP ni la población. El numerador es el peso efectivamente evaluado, incluso cuando el resultado observado es cero. El panel informa ambos pesos y cuántos expedientes tienen evidencia del total de la muestra. Sin evidencia, con registros ambiguos o con identificadores repetidos, no se infiere un valor de cero: se muestra gris. No se suman ni promedian puntajes de riesgo.
 
 El corte cubre exclusivamente la sede de la entidad en Chocó. La vista municipal de cobertura requiere además un filtro municipal que reconcilie tanto el número como el importe del resultado con una única sede válida. Nunca se ubica una compra por el texto del objeto o por el nombre del proveedor. El recuadro geográfico selecciona territorios después de la validación de la muestra, no modifica el denominador.
 
-**Simular 4W** abre un ejercicio independiente de octubre de 2026 con el mismo motor que el verificador: en Quibdó (código de ejecución 27001), una ONG reporta 70 litros entregados sobre 80 requeridos. Los 30 litros propuestos por la alcaldía no cuentan como entrega; la brecha es de 10 litros. No son necesidades ni entregas reales, ni reflejan el saldo de la reserva. La capa no usa importes ni filtros de compra.
 
 - `/api/v1/territorios?capa=signals`: solo cobertura de expedientes destacados; el campo `metrics` es nulo si no hay evidencia.
-- `/api/v1/territorios?capa=4w&nivel=municipio&departamento=27`: solo el ejercicio ficticio marcado con `simulated: true`; admite bbox, rechaza filtros de contratación y no consulta Croma.
+
+## Selección y comparación
+
+La selección permanece al mover el puntero. La URL conserva la capa, el código de la sede, la comparación y la vista. En el detalle se pueden contrastar dos municipios del mismo departamento, en la misma métrica y corte. No se calcula una diferencia si falta alguno de los valores ni se comparan coberturas de señales con denominadores distintos. Las zonas grises carecen de datos para la capa; no equivalen a cero. El ejercicio de coordinación está separado del mapa y solo se usa dentro del verificador.

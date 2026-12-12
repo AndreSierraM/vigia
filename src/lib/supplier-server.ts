@@ -13,6 +13,18 @@ function authorized(token: string, expected: string, apiKey: string) {
   return supplied.length === expectedBytes.length && timingSafeEqual(supplied, expectedBytes);
 }
 
+export function authorizeSupplierJob(ids: readonly string[], token: string, apiKey: string) {
+  if (!apiKey || !ids.length || ids.length > maxSelection || !ids.every(validId)) throw Error("Selección inválida.");
+  if (!authorized(token, process.env.VIGIA_PROFILE_TOKEN ?? "", apiKey)) {
+    throw new Error("Consulta privada no autorizada.");
+  }
+  const allowed = new Set(process.env.VIGIA_PROFILE_ALLOWLIST?.split(",").map(id => id.trim()));
+  if (!ids.every(id => allowed.has(id))) throw new Error("La selección no está autorizada.");
+  const budget = process.env.VIGIA_PROFILE_MAX_CALLS ?? "";
+  if (!/^(?:[2-9]|1\d|20)$/.test(budget)) throw new Error("Define un límite de 2 a 20 consultas por ejecución.");
+  return Number(budget);
+}
+
 type Options = {
   recordIds: readonly string[];
   // No network by default, even on a machine configured for ingestion.
@@ -31,13 +43,7 @@ export async function supplierBatch(options: Options, lookup: SupplierLookup = c
     for (const recordId of ids) results.push({ recordId, supplier: await supplierEvidence(recordId) });
     return { mode: "offline", calls: 0, results };
   }
-  if (!authorized(options.token ?? "", process.env.VIGIA_PROFILE_TOKEN ?? "", apiKey)) {
-    throw new Error("Consulta privada no autorizada.");
-  }
-  const allowed = new Set(process.env.VIGIA_PROFILE_ALLOWLIST?.split(",").map(id => id.trim()));
-  if (!ids.every(id => allowed.has(id))) throw new Error("La selección no está autorizada.");
-  const budget = process.env.VIGIA_PROFILE_MAX_CALLS ?? "";
-  if (!/^(?:[2-9]|1\d|20)$/.test(budget)) throw new Error("Define un límite de 2 a 20 consultas por ejecución.");
+  const budget = authorizeSupplierJob(ids, options.token ?? "", apiKey);
   let calls = 0;
   let halted = false;
   const resolve = createSupplierResolver({
