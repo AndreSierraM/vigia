@@ -149,7 +149,7 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
             <span>{s.amount > 0 ? percent(s.direct_amount,s.amount) : "Sin proporción"} en contratación directa</span>
             <a className="text-signal underline" href="#hallazgos">{number(s.emergency_contracts)} menciones por contrastar</a>
           </div>
-          <TerritoryMap demo={coordinationExercise()} signals={await mapEvidence(data,filters.municipality,source)} source={source} rows={data.municipalities} summary={s}/>
+          <TerritoryMap signals={await mapEvidence(data,filters.municipality,source)} source={source} rows={data.municipalities} summary={s}/>
           <section id="hallazgos" className="panel mt-5 scroll-mt-4">
             <h2 className="text-xl font-semibold tracking-tight">Contratos de mayor valor{filters.municipality && " · "+place(filters.municipality)}</h2>
             <p className="my-2 text-sm text-soft">Importes contratados, no pagados. Las menciones no prueban un vínculo con el sismo.</p>

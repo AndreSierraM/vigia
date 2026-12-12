@@ -50,7 +50,7 @@ export function TerritoryMap({ demo, signals, rows, summary, source, scope = "27
       setLayer(m === "4w" && !dept && demo?.executionCode ? demo.executionCode.slice(0, 2) : dept && /^\d{2}$/.test(dept) ? dept : dept === "co" ? "co" : p.has("municipio") ? scope ?? "co" : "co");
       setActive(/^\d{5}$/.test(city) ? city : "");
       setFilter(key(p.get("municipio")));
-      setMetric(m && Object.hasOwn(metrics, m) ? m as Metric : "amount");
+      setMetric(m && (m !== "4w" || demo?.executionCode) && Object.hasOwn(metrics, m) ? m as Metric : "amount");
       setQ(""); setZoom(false); setHover("");
     }
     sync();
@@ -130,7 +130,7 @@ export function TerritoryMap({ demo, signals, rows, summary, source, scope = "27
         {simulated ? "Salir de simulación" : "Simular 4W"}
       </Button>}
       <select aria-label="Capa del mapa" className={base + " min-w-0 max-w-full sm:ml-auto"} value={metric} onChange={e => switchMetric(e.target.value as Metric)}>
-        {Object.entries(metrics).map(([m, text]) => <option key={m} value={m}>{text}</option>)}
+        {Object.entries(metrics).filter(([m]) => m !== "4w" || demo?.executionCode).map(([m, text]) => <option key={m} value={m}>{text}</option>)}
       </select>
     </div>
     {simulated && <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
