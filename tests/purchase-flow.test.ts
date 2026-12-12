@@ -18,3 +18,10 @@ test("reserva editable y conciliación contra su propio identificador",()=>{
   assert.equal(postInvoice(posted,bill,meta.at,"COMPRA-7").invoices.length,1);
   assert.equal(postInvoice(s,{...bill,bucket:"salud"},meta.at,"COMPRA-7").invoices.length,0);
 });
+
+test("descartar una compra en revisión no compromete dinero",()=>{
+  const s=transition(demoLedger(),{...meta,action:"reserve",purchase:{id:"COMPRA-8",actor:"ong",provider:"900000002",bucket:"agua",amount:1400000,price:"review"}});
+  assert.equal(s.pending.length,1);
+  const next=transition(s,{...meta,action:"cancel-review",id:"COMPRA-8"});
+  assert.equal(next.pending.length,0);assert.equal(next.allocations.length,0);assert.equal(next.audit.at(-1)?.ok,true);
+});

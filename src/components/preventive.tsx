@@ -17,7 +17,7 @@ const whole = (value: string) => /^\d+$/.test(value) && Number.isSafeInteger(Num
 const pesos = (value: number) => value.toLocaleString("es-CO");
 const labels: Record<string,string> = { alcaldia:"Alcaldía (prueba)", ong:"ONG (prueba)", agua:"Agua", albergues:"Albergues", salud:"Salud" };
 const title = (id: string) => labels[id] ?? id;
-const providerName = (id:string) => ({ "900000001":"Proveedor A · validado", "900000002":"Proveedor B · validado", "900000003":"Proveedor C · ingreso tardío", "900000004":"Proveedor D · sin validar" }[id] ?? id);
+const providerName = (id:string) => (({ "900000001":"Proveedor A · validado", "900000002":"Proveedor B · validado", "900000003":"Proveedor C · ingreso tardío", "900000004":"Proveedor D · sin validar" } as Record<string,string>)[id] ?? id);
 type Proposal = { id:string; actor:string; bucket:string; provider:string; quantity:number; unitPrice:number };
 const initial = {actor:"alcaldia", bucket:"agua", provider:"900000001", quantity:"120", price:"14000"};
 const meta = (state:Ledger, reason:string, by="Gestor demo") => ({ emergency:state.emergency, at:new Date().toISOString(), reason, by });
@@ -38,7 +38,6 @@ export function Preventive({context}:{context?:string}) {
   const [contributionRef,setContributionRef] = useState("SIM-B");
   const [capBucket,setCapBucket] = useState("agua");
   const [capValue,setCapValue] = useState("40");
-  const [notice,setNotice] = useState("");
   const id = "COMPRA-"+serial;
   const quantity = whole(form.quantity), unitPrice = whole(form.price);
   const amount = quantity*unitPrice;
@@ -75,8 +74,8 @@ export function Preventive({context}:{context?:string}) {
     ...priorActivities
   ],"complete",{required:180,source:"Necesidad sintética: 180 cajas de 12 × 500 ml"}) : null;
   const uncommitted = Math.max(0,180-80-priorActivities.reduce((n,p)=>n+(p.quantity??0),0));
-  function patch(key:keyof typeof initial,value:string){setForm(f=>({...f,[key]:value}));setNotice("");}
-  function apply(command:Command){const next=transition(state,command);setState(next);setNotice("");return next;}
+  function patch(key:keyof typeof initial,value:string){setForm(f=>({...f,[key]:value}));}
+  function apply(command:Command){const next=transition(state,command);setState(next);return next;}
   function openAllocation(allocationId:string,next:Ledger){
     setSelected(allocationId);const a=next.allocations.find(r=>r.id===allocationId);
     setBillAmount(String((a?.amount??0)-next.invoices.filter(i=>i.allocation===allocationId).reduce((n,i)=>n+i.amount,0)));
@@ -103,13 +102,13 @@ export function Preventive({context}:{context?:string}) {
       allocation:allocation.id,provider:allocation.provider,number:normalized,cufe:"SIM-"+allocation.provider+"-"+normalized,
       amount:whole(billAmount),verified:true,
     }});
-    if(next.audit.at(-1)?.ok)setBillAmount(String(allocation.amount-next.invoices.filter(i=>i.allocation===selected).reduce((n,i)=>n+i.amount,0)));
+    if(next.audit.at(-1)?.ok){setBillAmount(String(allocation.amount-next.invoices.filter(i=>i.allocation===selected).reduce((n,i)=>n+i.amount,0)));setBillNumber("SIM-"+String(next.invoices.length+1).padStart(3,"0"));}
   }
   function download(){
     const payload={version:"vigia.sim.v2",simulated:true,scope:"Simulación local; no es certificación ni orden de giro.",emergency:state.emergency,
-      committed:committed(state),balances:funds,proposals:proposals.map(({provider:_,...p})=>p),allocations:state.allocations.map(({provider:_,...a})=>a),
+      committed:committed(state),balances:funds,proposals:proposals.map(({id,actor,bucket,quantity,unitPrice})=>({id,actor,bucket,quantity,unitPrice})),allocations:state.allocations.map(({id,actor,bucket,amount})=>({id,actor,bucket,amount})),
       invoices:state.invoices.map(({allocation,amount,received,authorized})=>({allocation,amount,received,authorized})),
-      audit:state.audit.map(({action,at,ok,before,after,by})=>({action,at,ok,before,after,by}))};
+      audit:state.audit.map(({action,at,ok,before,after,by,reason})=>({action,at,ok,before,after,by,reason}))};
     const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
     const a=document.createElement("a");a.href=url;a.download="vigia-simulacion.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
@@ -146,7 +145,7 @@ export function Preventive({context}:{context?:string}) {
             {quote?.medianCents!=null ? <><div className="my-2 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Cotización</p><strong>{pesos(unitPrice)} COP</strong></div><div><p className="text-xs text-muted-foreground">Mediana de {quote.n} referencias sintéticas</p><strong>{pesos(quote.medianCents/100)} COP</strong></div></div><p className={price==="review"?"text-signal":"text-primary"}>{((quote.deviationBps??0)/100).toFixed(1)}% frente a mediana · {quote.reason}</p>{!pending && price==="review" && <Button className="mt-2" type="button" variant="outline" onClick={()=>patch("price",String(quote.medianCents!/100))}>Usar precio de referencia de prueba</Button>}</> : <p className="mt-2 text-signal">Sin comparables suficientes para esta propuesta. Se exige revisión antes de reservar.</p>}
             <p className="mt-2 text-xs text-muted-foreground">No es un precio observado en SECOP ni una cotización de mercado real.</p>
           </div>
-          {!pending ? <Button className="h-11 w-full" type="button" onClick={reserve} disabled={!valid}>Evaluar y reservar</Button> : <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium text-signal">Pendiente de revisión de precio · {cop(pending.amount)}</p><label className="grid gap-1 text-sm">Justificación del revisor de prueba<Input value={reviewReason} onChange={e=>setReviewReason(e.target.value)} placeholder="Motivo de la excepción"/></label><Button type="button" onClick={resolve} disabled={!reviewReason.trim()}>Resolver revisión y reservar</Button></div>}
+          {!pending ? <Button className="h-11 w-full" type="button" onClick={reserve} disabled={!valid}>Evaluar y reservar</Button> : <div className="space-y-2 rounded-xl border p-3"><p className="text-sm font-medium text-signal">Pendiente de revisión de precio · {cop(pending.amount)}</p><label className="grid gap-1 text-sm">Justificación del revisor de prueba<Input value={reviewReason} onChange={e=>setReviewReason(e.target.value)} placeholder="Motivo de la excepción"/></label><Button type="button" onClick={resolve} disabled={!reviewReason.trim()}>Resolver revisión y reservar</Button><Button type="button" variant="outline" onClick={()=>{const next=apply({...meta(state,"Propuesta descartada por el operador de prueba"),action:"cancel-review",id});if(next.audit.at(-1)?.ok){setProposals(rows=>rows.filter(p=>p.id!==id));setSerial(s=>s+1);setReviewReason("");}}}>Descartar propuesta</Button></div>}
         </section>
         <aside className="space-y-4 min-w-0">
           <div className="rounded-xl border bg-muted/40 p-4">
@@ -154,7 +153,7 @@ export function Preventive({context}:{context?:string}) {
             <div className="my-3 space-y-3">{funds.map(b=><div key={b.id}><div className="flex justify-between gap-2 text-sm"><span>{title(b.id)} · {state.buckets.find(x=>x.id===b.id)!.bps/100}%</span><strong>{cop(b.available)} libre</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-muted"><div className={b.excess?"h-full bg-destructive":"h-full bg-primary"} style={{width:(b.limit?Math.min(100,b.allocated/b.limit*100):b.allocated?100:0)+"%"}}/></div><p className="mt-1 text-xs text-muted-foreground">{cop(b.allocated)} reservado / {cop(b.limit)} tope</p>{b.excess>0&&<p className="text-sm text-destructive">Rubro congelado · exceso {cop(b.excess)}</p>}</div>)}</div>
             <details className="border-t pt-3"><summary className="cursor-pointer text-sm font-medium">Gestionar aportes y topes</summary><div className="mt-3 space-y-2">
               {state.actors.map(a=><p key={a.id} className="flex justify-between text-sm"><span>{title(a.id)}</span><strong>{cop(a.amount)}</strong></p>)}
-              <label className="grid gap-1 text-sm">Actor<select className={selectClass} value={actorId} onChange={e=>{setActorId(e.target.value);const a=state.actors.find(a=>a.id===e.target.value);setContribution(String(a?.amount??0));setContributionRef(a?.evidence??"");}}>{state.actors.map(a=><option key={a.id} value={a.id}>{title(a.id)}</option>)}<option value="nuevo-privado">Nuevo aportante privado (prueba)</option></select></label>
+              <label className="grid gap-1 text-sm">Actor<select className={selectClass} value={actorId} onChange={e=>{setActorId(e.target.value);const a=state.actors.find(a=>a.id===e.target.value);setContribution(String(a?.amount??0));setContributionRef(a?.evidence??"");}}>{state.actors.map(a=><option key={a.id} value={a.id}>{title(a.id)}</option>)}{!state.actors.some(a=>a.id==="nuevo-privado")&&<option value="nuevo-privado">Nuevo aportante privado (prueba)</option>}</select></label>
               <label className="grid gap-1 text-sm">Nuevo total del aporte (COP)<Input value={contribution} onChange={e=>setContribution(e.target.value)} inputMode="numeric"/></label>
               <label className="grid gap-1 text-sm">Referencia de respaldo sintético<Input value={contributionRef} onChange={e=>setContributionRef(e.target.value)}/></label>
               <Button variant="outline" type="button" disabled={!/^\d+$/.test(contribution)||!Number.isSafeInteger(Number(contribution))||!contributionRef.trim()} onClick={()=>apply({...meta(state,"Aporte de prueba actualizado"),action:"commit",actor:{id:actorId,amount:whole(contribution),evidence:contributionRef}})}>Actualizar aporte</Button>
@@ -169,7 +168,6 @@ export function Preventive({context}:{context?:string}) {
             {blockers.length ? <div className="mt-3 space-y-1 text-destructive">{blockers.map(b=><p key={String(b)}><CircleAlert className="inline size-4 mr-1"/>{b}</p>)}</div> : <p className="mt-3 text-primary"><CheckCircle2 className="inline size-4 mr-1"/>Cupo y proveedor de prueba compatibles.</p>}
             {price!=="ok" && <p className="mt-2 text-signal">Precio pendiente de revisión.</p>}
             {last&&<p className={"mt-3 border-t pt-3 font-medium "+(last.ok?"text-primary":"text-destructive")}>{last.ok?"Registrado: ":"Bloqueado: "}{last.reason}</p>}
-            {notice&&<p>{notice}</p>}
           </div>
           <section className="rounded-xl border p-4">
             <h3 className="font-semibold">2. Reservas, facturas y recibido</h3>
@@ -179,7 +177,7 @@ export function Preventive({context}:{context?:string}) {
                 <label className="grid gap-1 text-sm">Número de factura sintética<Input value={billNumber} onChange={e=>setBillNumber(e.target.value)}/></label>
                 <label className="grid gap-1 text-sm">Importe facturado (COP)<Input value={billAmount} inputMode="numeric" onChange={e=>setBillAmount(e.target.value)}/></label>
                 <Button type="button" onClick={registerBill} disabled={!billNumber.trim()||whole(billAmount)<=0}>Registrar factura</Button>
-                <InvoiceLocal key={selected} state={state} onChange={setState} allocationId={selected}/>
+                <InvoiceLocal key={selected} state={state} onChange={next=>{setState(next);setBillAmount(String(allocation.amount-next.invoices.filter(i=>i.allocation===selected).reduce((n,i)=>n+i.amount,0)));}} allocationId={selected}/>
                 {allocationInvoices.map(i=><div key={i.cufe} className="rounded-lg border p-3 text-sm">
                   <p className="font-medium">{i.number} · {cop(i.amount)}</p><p className="text-muted-foreground">{i.authorized?"Autorizada en simulación":i.received?"Recibido registrado":"Falta recibido"}</p>
                   {!i.received&&<><label className="mt-2 grid gap-1">Referencia de recibido sintético<Input value={receipt} onChange={e=>setReceipt(e.target.value)}/></label><Button className="mt-2" type="button" variant="outline" disabled={!receipt.trim()} onClick={()=>{apply({...meta(state,"Recibido de prueba: "+receipt),action:"receipt",cufe:i.cufe});setReceipt("");}}>Confirmar recibido</Button></>}
@@ -192,7 +190,7 @@ export function Preventive({context}:{context?:string}) {
         </aside>
       </div>
       <details className="mt-5 border-t pt-3 text-sm"><summary className="cursor-pointer font-medium">Historial de decisiones ({state.audit.length})</summary><ol className="mt-2 divide-y">{state.audit.map((a,i)=><li key={i} className="py-2">{a.at.slice(11,19)} UTC · {a.by} · {a.ok?"Aceptado":"No aplicado"}: {a.reason}</li>)}</ol></details>
-      <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!state.audit.length} onClick={download}>Exportar expediente de prueba</Button><Button type="button" variant="ghost" onClick={()=>{setState(demoLedger());setForm(initial);setSerial(1);setProposals([]);setSelected("");setReviewReason("");setReceipt("");setNotice("");setActorId("ong");setContribution("75000000");setContributionRef("SIM-B");setCapBucket("agua");setCapValue("40");}}>Reiniciar sesión</Button></div>
+      <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!state.audit.length} onClick={download}>Exportar expediente de prueba</Button><Button type="button" variant="ghost" onClick={()=>{setState(demoLedger());setForm(initial);setSerial(1);setProposals([]);setSelected("");setReviewReason("");setReceipt("");setActorId("ong");setContribution("75000000");setContributionRef("SIM-B");setCapBucket("agua");setCapValue("40");}}>Reiniciar sesión</Button></div>
     </DialogContent>
   </Dialog>;
 }

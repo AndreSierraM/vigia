@@ -27,6 +27,7 @@ export type Command = { by: string; at: string; reason: string; emergency: strin
   | { action: "cap"; bucket: string; bps: number }
   | { action: "reserve"; purchase: Purchase }
   | { action: "resolve"; id: string }
+  | { action: "cancel-review"; id: string }
   | { action: "invoice"; invoice: Bill }
   | { action: "receipt" | "authorize"; cufe: string }
 );
@@ -65,7 +66,7 @@ export function demoLedger(): Ledger {
 // Session-only simulation. Failures append evidence but never mutate balances or existing records.
 export function transition(s: Ledger, c: Command): Ledger {
   const target = c.action === "commit" ? c.actor.id : c.action === "cap" ? c.bucket :
-    c.action === "reserve" ? c.purchase.id : c.action === "resolve" ? c.id :
+    c.action === "reserve" ? c.purchase.id : (c.action === "resolve" || c.action === "cancel-review") ? c.id :
     c.action === "invoice" ? c.invoice.number : normalize(c.cufe).slice(-6);
   const record = (ok: boolean, reason: string, change: Partial<Ledger> = {}, before?: number, after?: number): Ledger =>
     ({ ...s, ...change, audit: [...s.audit, { ok, action: c.action, target, reason, by: c.by, at: c.at, before, after }] });
@@ -86,6 +87,10 @@ export function transition(s: Ledger, c: Command): Ledger {
     const buckets = s.buckets.map(b => b.id === c.bucket ? { ...b, bps: c.bps } : b);
     if (!prior || !money(c.bps) || buckets.reduce((v, b) => v + b.bps, 0) > 10000) return reject("Topes inválidos o superiores al 100 %");
     return record(true, c.reason, { buckets }, prior.bps, c.bps);
+  }
+  if (c.action === "cancel-review") {
+    if (!s.pending.some(p=>p.id===c.id)) return reject("No existe una propuesta pendiente");
+    return record(true, c.reason, { pending:s.pending.filter(p=>p.id!==c.id) });
   }
   const funds = balances(s);
   const availableActor = (id: string) => (s.actors.find(a => a.id === id && a.evidence.trim())?.amount ?? 0)
