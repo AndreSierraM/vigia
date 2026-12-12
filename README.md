@@ -6,9 +6,15 @@
 
 ## Qué resolvemos
 
-Una emergencia moviliza recursos de múltiples actores, pero la información queda dispersa. Vigía propone que un responsable financiero pueda registrar un compromiso de financiación, validar un proveedor, reservar cupo y conciliar factura y recibido **antes de autorizar un giro**. Las reglas impiden aprobar operaciones que incumplan los límites; una persona autorizada conserva la decisión y la responsabilidad.
+Una emergencia moviliza recursos dispersos. Vigía automatiza la revisión de compras y soportes antes de autorizar recursos. El responsable financiero importa un archivo o documento que ya existe y recibe un dictamen con evidencia, cupo disponible y motivo de cualquier bloqueo. No tiene que volver a registrar manualmente la compra en otra plataforma.
 
-Usuario inicial: responsable financiero de una alcaldía o entidad ejecutora. Coordinadores configuran rubros; operadores registran solicitudes; revisores validan soportes. Ciudadanía y donantes consultan información agregada sin acceder a documentos privados.
+## Decisión de producto vigente: automatización primero
+
+Vigía es un auditor preventivo automático, no un sistema de administración paralelo. La única interfaz operativa principal es una bandeja de compras/documentos. El responsable financiero conecta una fuente o importa un archivo (CSV/Excel, cotización o factura); el sistema extrae campos, busca evidencia Croma, identifica al proveedor, aplica reglas de cupo y detecta duplicados. Devuelve tres estados: listo para revisión/aprobación, requiere revisión, bloqueado, con motivo y acción concreta. Los registros se crean a partir de datos importados, no por formularios repetidos. El recibido y la autorización institucional solo se confirman por evidencia y personas/sistemas autorizados.
+
+Configuración inicial una sola vez por emergencia: compromisos verificables por actor, rubros, topes, política de proveedores y responsables. Actualización automática por importación de compromisos, con historial y validación. Si falta un dato obligatorio, pedir únicamente el dato faltante; no asumirlo. El observatorio ciudadano se alimenta automáticamente de datos permitidos y agregados, sin exponer documentación privada.
+
+El control previo real requiere que la solicitud llegue a Vigía antes de la asignación/giro y que el sistema institucional respete el resultado; SECOP por sí solo no permite bloquear ni conocer pagos de otras entidades. Sin integración autorizada, demostrar una autorización simulada, no un bloqueo real del Estado. DIAN y RUES se simulan conforme al reto. No prometer automatización de fuentes sin acceso ni inventar resultados.
 
 ## Hackathon
 
@@ -24,13 +30,9 @@ Usuario inicial: responsable financiero de una alcaldía o entidad ejecutora. Co
 | Viabilidad | 15% | Complementar SECOP, operar de forma independiente y conservar auditoría. |
 | Pitch | 10% | Mostrar el ciclo completo en 60–90 segundos. |
 
-## Producto: tres pasos, no siete módulos
+## Producto: una sola bandeja
 
-1. **Presupuesto**: actores, compromisos respaldados, rubros y topes ajustables.
-2. **Nueva compra**: proveedor, necesidad, cantidad/unidad/precio, validación y asignación.
-3. **Factura y recibido**: extracción documental, duplicados, cuadre y autorización simulada.
-
-Un resumen muestra comprometido, asignado, facturado, autorizado, saldo y bloqueos; el observatorio original aporta contexto SECOP/DANE. No realizar transferencias bancarias en el MVP.
+**Importar → analizar automáticamente → resolver excepciones o aprobar.** Presupuesto, proveedores, facturas y conciliación son capacidades internas del motor, no módulos que el usuario deba recorrer. El resumen presupuestal y la evidencia se muestran en contexto. El observatorio original sigue disponible como fuente de referencia.
 
 ## Documentación
 

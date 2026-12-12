@@ -15,11 +15,11 @@ Alcaldía piloto aporta $100.000.000 y ONG piloto $50.000.000. Total comprometid
 
 ## Guion
 
-0–12 s: problema — hoy el control suele ocurrir después del giro; Vigía lo lleva al punto de decisión.
-12–30 s: registrar proveedor y asignar agua; mostrar saldo y rechazar solicitud que excede el rubro.
-30–48 s: compromiso adicional recalcula cupo al instante; mencionar congelación cuando disminuye.
-48–70 s: factura con extracción revisable, referencia de precio si disponible y bloqueo de duplicado; recibido y autorización simulada.
-70–90 s: cuadre, auditoría y fuente SECOP. Cierre: cada peso, antes de girarlo.
+0–10 s: una entidad recibe cotizaciones/facturas y hoy debe revisarlas manualmente.
+10–30 s: importar un archivo existente con varias compras; Vigía extrae y clasifica automáticamente, consulta evidencia disponible y marca una solicitud fuera de cupo.
+30–45 s: importar compromiso adicional; el cupo se recalcula y la solicitud se reevalúa. Mostrar que la reserva solo ocurre al aceptar la asignación.
+45–70 s: importar factura duplicada y factura sin recibido; ambas se bloquean con causa. Confirmar evidencia válida y autorizar simuladamente una operación correcta.
+70–90 s: mostrar cuadre actualizado y referencias Croma. Cierre: un único lugar para revisar excepciones, sin volver a digitar compras.
 
 ## Antes de grabar
 
