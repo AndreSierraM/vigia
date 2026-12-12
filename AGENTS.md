@@ -16,19 +16,25 @@ Lee primero [README.md](README.md), [docs/HACKATHON.md](docs/HACKATHON.md), [doc
 
 Ganar el reto de gasto de emergencia con control previo mediante una demo corta, funcional y verificable: importación → extracción → validación de proveedor y cupo → asignación → conciliación de factura/recibido → autorización simulada o bloqueo. Impacto 30%, solución técnica 25%, innovación 20%, viabilidad 15%, pitch 10%. No hacer otro tablero sin acciones.
 
-## Dirección vigente: potenciar el observatorio original
+## Dirección de producto vigente (issues #14–#18)
 
-La entrada del producto es la página de Croma + ClickHouse. No se exige importar archivos, registrar actores ni configurar presupuesto para consultar los datos públicos. Se priorizan señales automáticas y referencias verificables a partir de los resultados ya disponibles. Una acción opcional permite simular el control previo con presupuesto, proveedores, facturas y recibidos sintéticos claramente separados del contrato SECOP seleccionado. La demo no bloquea giros reales ni valida DIAN/RUES. No añadir PostgreSQL, ERP, bandeja de documentos, mapas o módulos nuevos como prerrequisito de la experiencia pública.
+**Vigía es una plataforma especializada en inteligencia territorial y control previo del gasto de emergencia.** Su misión es proteger la capacidad de respuesta de la población afectada, no clasificar gobiernos como corruptos. Alcance nacional, piloto verificable en Chocó; cobertura explícita por fuente y territorio.
 
-La demostración de reglas por sí sola no completa el reto: el siguiente incremento debe conectar evidencia real del proveedor, comparables con unidades si están disponibles y un ciclo de registro/conciliación mínimo. El reto pide actores, topes, proveedor, asignación, factura y recibido; no confundir transparencia posterior con control previo. Mantener la configuración y el flujo sintético mínimos, con evidencias explícitas.
+- Explorar: mapa nacional como entrada, con necesidades, actores, contratación y señales; clic a expediente y evidencia. Sin login para datos públicos.
+- Verificar: una acción contextual para evaluar proveedor, precio, rubro, cupo y coordinación; registrar asignación, factura y recibido, y bloquear o autorizar dentro de una sesión de demostración auditable. No es un giro real.
+- Metodología: fuentes, fechas, cobertura, reglas, score desglosado, limitaciones y mecanismo de corrección. No inferir fraude de un score.
+
+Usuario principal: coordinador de emergencia y responsable financiero. Ciudadanía, periodistas y organismos de control consultan una versión pública minimizada. La coordinación 4W permite descubrir solapamientos entre actores sin presumir duplicidad. Mapa interactivo MapLibre/DIVIPOLA y motores SQL/TypeScript reutilizan el núcleo existente. Nada de ERP, chatbot genérico ni herramientas aisladas. La IA ayuda a extraer y clasificar con evidencia; las reglas determinísticas deciden. DIAN/RUES simulados conforme al reto. No declarar cobertura nacional, transacciones, integración o alertas reales antes de verificar.
+
+Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–#10 control e IA, #11–#12 mapa/producto, #14–#18 requisitos transversales desde el inicio, #13 validación/release. [Épica #1](https://github.com/AndreSierraM/vigia/issues/1).
 
 ## Frontend
 
-Lee [docs/FRONTEND.md](docs/FRONTEND.md). Mantén una experiencia cívica sencilla, sin ERP. No afirmar que la demo verifica documentos reales o persiste operaciones hasta implementar esas capacidades.
+Lee [docs/FRONTEND.md](docs/FRONTEND.md) y [docs/PLATFORM.md](docs/PLATFORM.md). Mantén una experiencia cívica sencilla, sin ERP. No afirmar que la demo verifica documentos reales o persiste operaciones hasta implementar esas capacidades.
 
 ## Cómo trabajar
 
-- KISS: una página de observatorio, señales automáticas y un laboratorio preventivo opcional. No forzar importación. Reutiliza Next.js/React/TypeScript/Tailwind 4, componentes shadcn, Croma y ClickHouse. Nada de microservicios, Kubernetes, agentes autónomos, colas o CI nuevo salvo necesidad demostrada.
+- KISS: mapa como entrada, expediente contextual y verificador con registro acumulado de demo. No forzar importación para consultar datos públicos. Reutiliza Next.js/React/TypeScript/Tailwind 4, componentes shadcn, Croma y ClickHouse. Nada de microservicios, Kubernetes, agentes autónomos, colas o CI nuevo salvo necesidad demostrada.
 - Antes de editar, inspecciona los archivos existentes y los docs de la versión instalada de Next.js. No dupliques funciones, esquemas ni librerías. Preserva el tablero original y sus filtros.
 - Implementa primero una sección vertical que se pueda ejecutar de extremo a extremo. No cierres una tarea solo por crear componentes o escribir documentación.
 - UI en español, código en inglés. Diseño sobrio, claro, accesible, mobile-first; botones concretos, errores accionables, sin etiquetas decorativas, gradientes, KPI falsos ni formularios innecesarios.
