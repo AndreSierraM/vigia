@@ -137,15 +137,25 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
   }, [live, data, geo, metric, max]);
 
   useEffect(() => {
-    if (!live || attached.current !== live) return;
-    const state = (on: boolean) => {
-      for (const [name, code] of Object.entries({ selected, hovered, compared })) {
-        if (code) live.setFeatureState({ source:"dane", id:Number(code) }, { [name]:on });
-      }
-    };
-    state(true);
-    return () => { if (attached.current === live) state(false); };
-  }, [live, selected, hovered, compared]);
+    if (!live || attached.current !== live || !selected) return;
+    const id = {source:"dane",id:Number(selected)};
+    live.setFeatureState(id,{selected:true});
+    return () => {if(attached.current===live) live.setFeatureState(id,{selected:false});};
+  }, [live,selected]);
+
+  useEffect(() => {
+    if (!live || attached.current !== live || !hovered) return;
+    const id = {source:"dane",id:Number(hovered)};
+    live.setFeatureState(id,{hovered:true});
+    return () => {if(attached.current===live) live.setFeatureState(id,{hovered:false});};
+  }, [live,hovered]);
+
+  useEffect(() => {
+    if (!live || attached.current !== live || !compared) return;
+    const id = {source:"dane",id:Number(compared)};
+    live.setFeatureState(id,{compared:true});
+    return () => {if(attached.current===live) live.setFeatureState(id,{compared:false});};
+  }, [live,compared]);
 
   useEffect(() => {
     if (!live || attached.current !== live) return;

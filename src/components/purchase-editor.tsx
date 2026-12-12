@@ -63,7 +63,7 @@ export function Supports({state,setState,selected,decide,onReview}:Props & {
           <Input className="h-11" value={billAmount} inputMode="numeric" onChange={e=>setBillAmount(e.target.value)}/></label>
       </div>
       <Button onClick={registerBill} disabled={!/^SIM-[A-Z0-9-]{1,32}$/.test(billNumber)||whole(billAmount)<=0}>Registrar factura simulada</Button>
-      {bills.length===0 && <InvoiceLocal state={state} allocationId={selected} onChange={setState}/>}
+      {bills.length===0 && <InvoiceLocal state={state} allocationId={selected} onChange={next=>{setState(next);const nextRemaining=allocation.amount-next.invoices.filter(i=>i.allocation===selected).reduce((n,i)=>n+i.amount,0);setBillAmount(String(nextRemaining));setBillNumber("SIM-"+String(next.invoices.length+1).padStart(3,"0"));}}/>}
     </>}
     {bills.map((i,n)=>{
       const receipt=receipts[i.cufe]??"";

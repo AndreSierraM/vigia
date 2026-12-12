@@ -65,13 +65,15 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
   const origin = demo ? "ClickHouse · datos simulados" : source === "croma-public" ? "Croma · datos públicos compartidos" : "ClickHouse · base propia";
   const id = !invalid && publicId(params.get("id") ?? "") ? params.get("id")! : "";
   const selected = id && data ? await selectedContract(id,data,filters).catch(()=>undefined) : undefined;
-  const { supplier, investigation } = await dossierContext(selected?.id,demo);
+  const [{ supplier, investigation },coverage,signals] = await Promise.all([
+    dossierContext(selected?.id,demo),
+    !demo && !query && data && !data.cache.originFailed ? publicCoverage().catch(()=>[]) : Promise.resolve([]),
+    data ? mapEvidence(data,filters.municipality,source) : Promise.resolve(null),
+  ]);
   const detail = selected && meta && dossier(selected, supplier?.asOf ?? meta.consultedAt, supplier?.sanctions);
   const base = explorerHref(filters,params);
   const exportParams = new URLSearchParams(query);
   if (id) exportParams.set("id",id);
-  const coverage = !demo && !query && data && !data.cache.originFailed ? await publicCoverage().catch(()=>[]) : [];
-  const signals = data ? await mapEvidence(data,filters.municipality,source) : null;
   const Heading = detail ? "h2" : "h1";
 
   return <main className="mx-auto max-w-[1720px] px-3.5 pb-8 sm:px-6 lg:px-9">

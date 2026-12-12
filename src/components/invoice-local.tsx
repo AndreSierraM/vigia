@@ -25,7 +25,7 @@ export function InvoiceLocal({ state, onChange, allocationId = "A1" }: { state: 
     <div className="flex flex-wrap items-center gap-3">
       <a className="underline" href="/factura-simulada.xml" download>Descargar XML de ejemplo</a>
       <label className="grid min-w-0 gap-2 font-medium">Elegir archivo
-        <Input className="h-10 max-w-full cursor-pointer text-xs" type="file" accept=".xml,.pdf,.jpg,.jpeg,.png" onChange={e => { void read(e.target.files?.[0]); e.target.value = ""; }} />
+        <Input className="h-10 max-w-full cursor-pointer text-xs" type="file" accept=".xml,application/xml,text/xml" onChange={e => { void read(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
     </div>
     <div aria-live="polite" className="mt-3">

@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {nextPurchaseSerial,purchaseProgress} from "../src/lib/purchase-progress";
+const base={allocations:[{id:"COMPRA-2",amount:100}],pending:[{id:"COMPRA-4"}],invoices:[],audit:[{target:"COMPRA-7"},{target:"SIM-001"}]};
+test("references survive navigation and discarded proposals",()=>{assert.equal(nextPurchaseSerial(base),8);assert.equal(nextPurchaseSerial({...base,allocations:[],pending:[],audit:[]}),1)});
+test("partial invoice and authorization cannot mark a purchase complete",()=>{const s={...base,invoices:[{allocation:"COMPRA-2",amount:40,received:true,authorized:true}]};assert.equal(purchaseProgress(s,"COMPRA-2").status,"Facturación parcial");assert.equal(purchaseProgress(s,"COMPRA-2").authorized,40);assert.equal(purchaseProgress(s,"COMPRA-4").status,"Precio en revisión");assert.equal(purchaseProgress(s,"COMPRA-9").status,"Sin reserva");});
+test("full invoice needs all receipts and authorizations",()=>{const b={allocation:"COMPRA-2",amount:60,received:false,authorized:false};const a={allocation:"COMPRA-2",amount:40,received:true,authorized:true};assert.equal(purchaseProgress({...base,invoices:[a,b]},"COMPRA-2").status,"Falta recibido");assert.equal(purchaseProgress({...base,invoices:[a,{...b,received:true}]},"COMPRA-2").status,"Autorización parcial");assert.equal(purchaseProgress({...base,invoices:[a,{...b,received:true,authorized:true}]},"COMPRA-2").status,"Autorizada en simulación");});

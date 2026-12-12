@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, Download, Printer, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { balances, committed, type Ledger } from "@/lib/ledger";
 import { publicHistory } from "@/lib/passport";
+import { purchaseProgress } from "@/lib/purchase-progress";
 import { cop, number } from "@/lib/format";
 
 function download(s:Ledger) {
@@ -30,16 +31,26 @@ function Trail({ledger}:{ledger:Ledger}) {
 export function Budget({ledger,selected,bucket,reset}:{ledger:Ledger;selected:string;bucket:string;reset:()=>void}) {
   const rows = balances(ledger);
   const last = ledger.audit.at(-1);
-  const invoices = ledger.invoices.filter(i=>i.allocation===selected);
-  const invoice = invoices.find(i=>!i.authorized) ?? invoices.at(-1);
+  const progress = purchaseProgress(ledger,selected);
   const Icon = last?.ok ? CheckCircle2 : Ban;
-  const outcome = invoice?.authorized ? "Autorizada en simulación" : invoice?.received ?
-    "Recibido registrado" : invoice ? "Falta recibido" : ledger.pending.length ? "Precio en revisión" : "Sin factura";
+  const outcome = progress.status;
   return <>
     <aside className="min-w-0 rounded-xl bg-muted p-3 text-xs md:max-h-full md:overflow-auto md:p-5 print:hidden">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-semibold">Comprometido · {cop(committed(ledger))}</h3>
-        <span>{outcome}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-sm font-semibold">Presupuesto de la emergencia</h3>
+        <span className="text-xs text-soft">COP</span>
+      </div>
+      <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums">{cop(committed(ledger))}</p>
+      <p className="text-soft">Aportes comprometidos</p>
+      <div className="mt-3 rounded-lg border bg-card p-3">
+        <p className="font-medium">{outcome}</p>
+        {progress.reserved>0 && <>
+          <div className="mt-2 flex items-center justify-between text-xs text-soft"><span>Autorización de la reserva</span><span>{cop(progress.authorized)} / {cop(progress.reserved)}</span></div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Importe autorizado" aria-valuemin={0} aria-valuemax={progress.reserved} aria-valuenow={Math.min(progress.authorized,progress.reserved)}>
+            <div className="h-full bg-primary" style={{width:Math.min(100,progress.authorized/progress.reserved*100)+"%"}}/>
+          </div>
+          <div className="mt-2 flex flex-wrap justify-between gap-1 text-soft"><span>Facturado {cop(progress.invoiced)}</span><span>Recibido {cop(progress.received)}</span></div>
+        </>}
       </div>
       <table className="mt-2 w-full text-right tabular-nums">
         <thead className="text-soft"><tr><th className="text-left">Rubro</th><th>Tope</th><th>Reserva</th><th>Saldo</th></tr></thead>

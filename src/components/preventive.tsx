@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRight, ArrowUpRight, Check, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { Budget } from "./passport-budget";
 import { balances, demoLedger, demoStep, transition, type Ledger } from "@/lib/ledger";
 import { actorLabel, demoProposal, type Activity } from "@/lib/coordination-core";
 import { propose, quote, coverage } from "@/lib/passport";
+import { nextPurchaseSerial } from "@/lib/purchase-progress";
 import { cop, number } from "@/lib/format";
 import "./passport-print.css";
 
@@ -26,7 +27,7 @@ export function Preventive({context}:{context?:string}) {
   const [open,setOpen] = useState(false);
   const [stage,setStage] = useState(0);
   const [directory,setDirectory] = useState(false);
-  const [serial,setSerial] = useState(1);
+  const [serial,setSerial] = useState(()=>nextPurchaseSerial(s));
   const [selected,setSelected] = useState("");
   const [quantity,setQuantity] = useState("30000");
   const [price,setPrice] = useState("2000");
@@ -42,8 +43,8 @@ export function Preventive({context}:{context?:string}) {
   const bucket = activity.needId;
   const provider = s.suppliers.find(p=>p.id===supplier)!;
   const actor = s.actors.find(a=>a.id===activity.actorId)!;
-  const candidate = {...activity,quantity:whole(quantity)};
-  const offer = quote(candidate,false,whole(price));
+  const candidate = useMemo(()=>({...activity,quantity:whole(quantity)}),[activity,quantity]);
+  const offer = useMemo(()=>quote(candidate,false,whole(price)),[candidate,price]);
   const valid = offer.quantity>0 && offer.price>0 && Number.isSafeInteger(offer.amount) && Number.isSafeInteger(offer.price*100);
   const actorRemaining = actor.amount-s.allocations.filter(a=>a.actor===actor.id).reduce((n,a)=>n+a.amount,0);
   const providerRemaining = provider.limit-s.allocations.filter(a=>a.provider===supplier).reduce((n,a)=>n+a.amount,0);
@@ -56,7 +57,7 @@ export function Preventive({context}:{context?:string}) {
     valid && offer.amount>actorRemaining && "Saldo insuficiente del actor.",
     valid && offer.amount>providerRemaining && "Supera el límite del proveedor.",
   ].filter(Boolean);
-  const review = coverage(s,candidate);
+  const review = useMemo(()=>coverage(s,candidate),[s,candidate]);
   const nextStage = bill ? 4 : reservation ? 3 : 1;
   const hasExtra = s.actors.some(a=>a.id==="ong" && a.amount===75000000);
   const focus = ()=>requestAnimationFrame(()=>heading.current?.focus());
@@ -66,17 +67,18 @@ export function Preventive({context}:{context?:string}) {
     setActivity(a);setPrice(String(unitPrice));setQuantity(String(a.quantity));setReason("");
   }
   function nextPurchase(){
-    setSerial(serial+1);setSelected("");choose(demoProposal(s));setSupplier(s.suppliers[0].id);go(0);
+    setSerial(nextPurchaseSerial(s));setSelected("");choose(demoProposal(s));setSupplier(s.suppliers[0].id);go(0);
   }
   function selectPurchase(key:string){
-    const row=s.allocations.find(a=>a.id===key);
+    const row=s.allocations.find(a=>a.id===key) ?? s.pending.find(a=>a.id===key);
     if(!row?.activity?.quantity) return;
-    setSelected(key);setSupplier(row.provider);choose(row.activity,row.amount/row.activity.quantity);go(2);
+    setSelected(key);setSupplier(row.provider);choose(row.activity,row.amount/row.activity.quantity);go(s.allocations.some(a=>a.id===key)?2:1);
   }
-  const selector = s.allocations.length>0 && !pending && <label className="grid gap-1 text-sm">Reserva
-    <select className={field} value={reservation?id:""} onChange={e=>selectPurchase(e.target.value)}>
-      {!reservation && <option value="">Consultar otra reserva…</option>}
-      {s.allocations.map(a=><option key={a.id} value={a.id}>{a.id} · {a.bucket} · {cop(a.amount)}</option>)}
+  const availablePurchases = [...s.allocations,...s.pending].filter(a=>a.activity?.quantity);
+  const selector = availablePurchases.length>0 && <label className="grid gap-1 text-sm">Compra registrada o en revisión
+    <select className={field} value={locked?id:""} onChange={e=>selectPurchase(e.target.value)}>
+      {!locked && <option value="">Consultar una compra…</option>}
+      {availablePurchases.map(a=><option key={a.id} value={a.id}>{a.id} · {a.bucket} · {cop(a.amount)}{s.pending.some(p=>p.id===a.id)?" · En revisión":""}</option>)}
     </select>
   </label>;
   function reset() {
@@ -93,6 +95,7 @@ export function Preventive({context}:{context?:string}) {
   function reserve() {
     const next = propose(s,candidate,supplier,false,id,offer.price);
     update(next);
+    if (next.allocations.some(a=>a.id===id) || next.pending.some(p=>p.id===id)) setSelected(id);
     if (next.audit.at(-1)?.ok) go(2);
   }
   function supplement() {
@@ -126,7 +129,7 @@ export function Preventive({context}:{context?:string}) {
           <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold tracking-tight focus:outline-none">{stage+1}. {directory?"Actores y aportes":labels[stage]} · Quibdó</h2>
           {stage===0 && (directory ? <>
             <Button variant="outline" onClick={()=>go(0)}>Volver a la compra</Button>
-            {locked && <p>La propuesta actual está registrada. Reinicia para usar otra.</p>}
+            {locked && <p>La compra actual está registrada. Puedes consultar sus aportes sin modificar la reserva.</p>}
             <ActorsPanel ledger={s} onLedgerChange={update} onPropose={p=>{if(!locked){choose(p.activity);go(1);}}}/>
           </> : <>
             <p>Selecciona quién asume la compra y qué se necesita. Revisa el saldo y las entregas antes de reservar.</p>
@@ -198,15 +201,15 @@ export function Preventive({context}:{context?:string}) {
                 update(next);if(next.audit.at(-1)?.ok)go(2);
               }}>Justificar y reservar como revisor</Button>
               <Button variant="outline" onClick={()=>{
-                update(transition(s,{...demo(s,"Propuesta descartada"),action:"cancel-review",id}));
-                setSerial(serial+1);setReason("");
+                const next=transition(s,{...demo(s,"Propuesta descartada"),action:"cancel-review",id});
+                update(next);setSelected("");setSerial(nextPurchaseSerial(next));setReason("");
               }}>Descartar propuesta</Button>
             </> : reservation ? <Button onClick={()=>go(2)}>Ver reserva<ArrowRight/></Button> :
               <Button disabled={!valid} onClick={reserve}>Evaluar y reservar {cop(offer.amount)}<ArrowRight/></Button>}
           </>}
           {stage===2 && <>
             {selector}
-            <p className={card}>Reserva vigente: <strong>{cop(offer.amount)}</strong> · {actorLabel(actor)} · {bucket}. No se ha ejecutado ningún giro.</p>
+            <p className={card}>Reserva vigente: <strong>{cop(reservation?.amount ?? 0)}</strong> · {actorLabel(actor)} · {bucket}. No se ha ejecutado ningún giro.</p>
             {<Button onClick={()=>go(3)}>Conciliar factura<ArrowRight/></Button>}
           </>}
           {(stage===3 || stage===4) && reservation && <>
