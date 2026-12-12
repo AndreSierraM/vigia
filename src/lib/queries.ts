@@ -1,14 +1,5 @@
-import { rows } from "./clickhouse";
-
-const MODALITY = `multiIf(
-  modality ILIKE '%directa%', 'Contratación directa',
-  modality ILIKE '%especial%', 'Régimen especial',
-  modality ILIKE '%nima cuant%', 'Mínima cuantía',
-  modality ILIKE '%abreviada%', 'Selección abreviada',
-  modality ILIKE '%licitaci%', 'Licitación pública',
-  modality ILIKE '%concurso%', 'Concurso de méritos',
-  'Otra'
-)`;
+import { measured } from "./clickhouse";
+import { KIND_SQL, isFiltered, where, type Filters } from "./filters";
 
 export interface Summary {
   contracts: number;
@@ -47,7 +38,7 @@ export interface Modality {
 }
 
 export interface Provider {
-  provider: string;
+  provider_name: string;
   provider_document: string;
   contracts: number;
   entities: number;
@@ -62,21 +53,50 @@ export interface Contract {
   object: string;
   kind: string;
   value: number;
+  is_emergency: boolean;
   url: string;
 }
 
+export interface Option {
+  value: string;
+  label: string;
+}
+
+export interface Timing {
+  queries: number;
+  rows_read: number;
+  milliseconds: number;
+}
+
 export interface Stats {
+  timing: Timing;
   summary: Summary;
   weeks: Week[];
   municipalities: Municipality[];
   modalities: Modality[];
   providers: Provider[];
-  emergency: Contract[];
+  largest: Contract[];
 }
 
-export async function stats(): Promise<Stats> {
-  const [summary, weeks, municipalities, modalities, providers, emergency] = await Promise.all([
-    rows<Summary>(`
+export async function municipalityOptions(): Promise<Option[]> {
+  const result = await measured<Option>(`
+    SELECT municipality_key AS value, any(entity_city) AS label
+    FROM contracts FINAL
+    WHERE municipality_key != ''
+    GROUP BY municipality_key
+    ORDER BY label
+  `);
+  return result.rows;
+}
+
+export async function stats(filters: Filters): Promise<Stats> {
+  const { sql: condition, params } = where(filters);
+  const join = isFiltered(filters) ? "LEFT JOIN" : "FULL OUTER JOIN";
+  const started = performance.now();
+
+  const [summary, weeks, municipalities, modalities, providers, largest] = await Promise.all([
+    measured<Summary>(
+      `
       SELECT
         count() AS contracts,
         sum(value) AS amount,
@@ -88,19 +108,26 @@ export async function stats(): Promise<Stats> {
         min(sign_date) AS first_date,
         max(sign_date) AS last_date
       FROM contracts FINAL
-    `),
-    rows<Week>(`
+      WHERE ${condition}
+    `,
+      params,
+    ),
+    measured<Week>(
+      `
       SELECT
         toStartOfWeek(assumeNotNull(sign_date), 1) AS week,
         sum(value) AS amount,
         sumIf(value, is_emergency) AS emergency_amount,
         count() AS contracts
       FROM contracts FINAL
-      WHERE sign_date IS NOT NULL
+      WHERE sign_date IS NOT NULL AND ${condition}
       GROUP BY week
       ORDER BY week WITH FILL STEP INTERVAL 1 WEEK
-    `),
-    rows<Municipality>(`
+    `,
+      params,
+    ),
+    measured<Municipality>(
+      `
       SELECT
         if(m.territory_code = '', if(c.city = '', 'Sin municipio', c.city), m.name) AS name,
         m.population AS population,
@@ -118,38 +145,65 @@ export async function stats(): Promise<Stats> {
           sum(value) AS amount,
           sumIf(value, is_emergency) AS emergency_amount
         FROM contracts FINAL
+        WHERE ${condition}
         GROUP BY municipality_key
       ) AS c
-      FULL OUTER JOIN (SELECT * FROM municipalities FINAL) AS m ON m.municipality_key = c.municipality_key
+      ${join} (SELECT * FROM municipalities FINAL) AS m ON m.municipality_key = c.municipality_key
       ORDER BY amount DESC, population DESC
-    `),
-    rows<Modality>(`
-      SELECT ${MODALITY} AS kind, count() AS contracts, sum(value) AS amount
+    `,
+      params,
+    ),
+    measured<Modality>(
+      `
+      SELECT ${KIND_SQL} AS kind, count() AS contracts, sum(value) AS amount
       FROM contracts FINAL
+      WHERE ${condition}
       GROUP BY kind
       ORDER BY amount DESC
-    `),
-    rows<Provider>(`
+    `,
+      params,
+    ),
+    measured<Provider>(
+      `
       SELECT
-        any(provider) AS provider,
+        any(provider) AS provider_name,
         provider_document,
         count() AS contracts,
         uniqExact(entity_nit) AS entities,
         sum(value) AS amount
       FROM contracts FINAL
-      WHERE provider_document != ''
+      WHERE provider_document != '' AND ${condition}
       GROUP BY provider_document
       ORDER BY amount DESC
       LIMIT 10
-    `),
-    rows<Contract>(`
-      SELECT id, toString(sign_date) AS sign_date, entity, provider, object, ${MODALITY} AS kind, value, url
+    `,
+      params,
+    ),
+    measured<Contract>(
+      `
+      SELECT id, toString(sign_date) AS sign_date, entity, provider, object, ${KIND_SQL} AS kind, value, is_emergency, url
       FROM contracts FINAL
-      WHERE is_emergency
+      WHERE ${condition}
       ORDER BY value DESC
       LIMIT 12
-    `),
+    `,
+      params,
+    ),
   ]);
 
-  return { summary: summary[0], weeks, municipalities, modalities, providers, emergency };
+  const results = [summary, weeks, municipalities, modalities, providers, largest];
+
+  return {
+    timing: {
+      queries: results.length,
+      rows_read: results.reduce((total, result) => total + result.rowsRead, 0),
+      milliseconds: Math.round(performance.now() - started),
+    },
+    summary: summary.rows[0],
+    weeks: weeks.rows,
+    municipalities: municipalities.rows,
+    modalities: modalities.rows,
+    providers: providers.rows,
+    largest: largest.rows,
+  };
 }

@@ -18,9 +18,11 @@ Plantilla del GovTech Hackathon 2026. Lee contratos públicos de Colombia con la
 - `src/lib/clickhouse.ts`: `rows(sql, params)` para leer e `insert(table, values)` para escribir.
 - `db/schema.sql`: el esquema. `pnpm db:setup` lo aplica y se puede correr varias veces.
 - `scripts/ingest.ts`: la carga. `pnpm ingest --department "Chocó" --from 2026-08-10 --max-requests 40`.
-- `src/lib/queries.ts`: todas las consultas del tablero, con sus tipos. `stats()` las corre en paralelo.
-- `src/app/page.tsx` y `src/components/`: el tablero, con componentes de servidor. No hay estado en el cliente.
-- `GET /api/stats`: lo mismo que el tablero, en JSON.
+- `src/lib/queries.ts`: todas las consultas del tablero, con sus tipos. `stats(filters)` las corre en paralelo y mide filas leídas y tiempo.
+- `src/lib/filters.ts`: los filtros (`q`, `municipio`, `modalidad`, `emergencia`) viven en la URL. `where(filters)` devuelve la condición SQL y sus parámetros.
+- `src/components/filters.tsx`: la barra de filtros, el único componente de cliente. Cambia la URL y el servidor vuelve a consultar.
+- `src/app/page.tsx` y `src/components/`: el tablero, con componentes de servidor.
+- `GET /api/stats`: lo mismo que el tablero, en JSON. Acepta los mismos filtros, por ejemplo `/api/stats?emergencia=1&municipio=ISTMINA`.
 
 ## Croma
 
@@ -33,13 +35,13 @@ Plantilla del GovTech Hackathon 2026. Lee contratos públicos de Colombia con la
 ## ClickHouse
 
 - Las tablas son `ReplacingMergeTree`: volver a cargar no duplica, pero hay que leer con `FINAL` (`FROM contracts FINAL`).
-- Un alias es visible dentro del mismo `SELECT`. `sum(value) AS value` seguido de `sumIf(value, ...)` falla; usa otro nombre para el alias (`amount`).
+- Un alias es visible dentro del mismo `SELECT`. `sum(value) AS value` seguido de `sumIf(value, ...)` falla; usa otro nombre para el alias (`amount`). Lo mismo pasa con `any(provider) AS provider` y un `WHERE provider ...`.
 - `is_emergency` es una columna `MATERIALIZED`. Para cambiar las palabras: `ALTER TABLE contracts MODIFY COLUMN is_emergency Bool MATERIALIZED ...` y luego `ALTER TABLE contracts MATERIALIZE COLUMN is_emergency`.
 - Pasa valores de usuario como parámetros (`{name:String}` con `rows(sql, { name })`), nunca pegados al SQL.
 
 ## Agregar una consulta al tablero
 
-1. Escribe el tipo y la consulta en `src/lib/queries.ts` y súmala a `stats()`.
+1. Escribe el tipo y la consulta en `src/lib/queries.ts`, con `WHERE ${condition}` y `params` para que respete los filtros, y súmala a `stats()`.
 2. Muéstrala en `src/app/page.tsx` dentro de un `<Section>`, con `<Bars>` o una tabla.
 3. `pnpm typecheck && pnpm lint`.
 

@@ -2,30 +2,38 @@ import Image from "next/image";
 
 import { Bars } from "@/components/bars";
 import { Figure } from "@/components/figure";
+import { Filters } from "@/components/filters";
 import { Municipalities } from "@/components/municipalities";
 import { Section } from "@/components/section";
 import { Setup } from "@/components/setup";
 import { Weeks } from "@/components/weeks";
 import { cop, date, number, percent, sentence } from "@/lib/format";
-import { stats, type Stats } from "@/lib/queries";
+import { isFiltered, parseFilters, type Filters as FilterValue } from "@/lib/filters";
+import { municipalityOptions, stats, type Option, type Stats } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
-async function load(): Promise<Stats | null> {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+async function load(filters: FilterValue): Promise<{ data: Stats; options: Option[] } | null> {
   try {
-    return await stats();
+    const [data, options] = await Promise.all([stats(filters), municipalityOptions()]);
+    return { data, options };
   } catch (error) {
     console.error(error);
     return null;
   }
 }
 
-export default async function Page() {
-  const data = await load();
-  if (!data) return <Setup reason="No pude leer las tablas. Revisa CLICKHOUSE_URL y crea el esquema." />;
-  if (data.summary.contracts === 0) return <Setup reason="Las tablas existen pero están vacías. Corre la carga." />;
+export default async function Page({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
+  const filters = parseFilters(await searchParams);
+  const loaded = await load(filters);
+  if (!loaded) return <Setup reason="No pude leer las tablas. Revisa CLICKHOUSE_URL y crea el esquema." />;
 
-  const { summary, weeks, municipalities, modalities, providers, emergency } = data;
+  const { data, options } = loaded;
+  const { timing, summary, weeks, municipalities, modalities, providers, largest } = data;
+  const empty = summary.contracts === 0;
+  if (empty && !isFiltered(filters)) return <Setup reason="Las tablas existen pero están vacías. Corre la carga." />;
 
   return (
     <main className="mx-auto max-w-5xl px-6 pb-24">
@@ -36,9 +44,7 @@ export default async function Page() {
       </header>
 
       <section className="pb-12 pt-8">
-        <p className="font-mono text-xs uppercase tracking-wider text-faint">
-          Chocó · {date(summary.first_date)} a {date(summary.last_date)} de 2026
-        </p>
+        <p className="font-mono text-xs uppercase tracking-wider text-faint">Chocó · desde el 10 de agosto de 2026</p>
         <h1 className="mt-3 max-w-3xl text-4xl font-medium tracking-tight">
           Qué ha contratado el Estado en Chocó desde el terremoto
         </h1>
@@ -46,8 +52,14 @@ export default async function Page() {
           Cada contrato publicado en SECOP por entidades del departamento, traído con la API de Croma y analizado en
           ClickHouse, junto al censo y la pobreza multidimensional de cada municipio.
         </p>
+      </section>
 
-        <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
+      <Filters value={filters} municipalities={options}>
+        <p className="mt-4 font-mono text-xs text-faint">
+          {number(summary.contracts)} contratos · ClickHouse leyó {number(timing.rows_read)} filas en {timing.queries}{" "}
+          consultas · {timing.milliseconds} ms
+        </p>
+        <div className="mb-10 mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
           <Figure label="Contratado" value={cop(summary.amount)} detail={`${number(summary.contracts)} contratos`} />
           <Figure
             label="Menciona la emergencia"
@@ -65,68 +77,82 @@ export default async function Page() {
             detail={`entidades con ${number(summary.providers)} contratistas`}
           />
         </div>
-      </section>
 
-      <Section
-        label="En el tiempo"
-        title="Valor contratado por semana"
-        note="Un contrato cuenta como de emergencia cuando su objeto habla de terremoto, sismo, emergencia, calamidad, reconstrucción, albergues o ayuda humanitaria."
-      >
-        <Weeks weeks={weeks} />
-      </Section>
+        {empty ? (
+          <p className="border-t border-line py-16 text-center text-soft mt-10">
+            Ningún contrato coincide con esos filtros
+          </p>
+        ) : (
+          <>
+            <Section
+              label="En el tiempo"
+              title="Valor contratado por semana"
+              note="Un contrato cuenta como de emergencia cuando su objeto habla de terremoto, sismo, emergencia, calamidad, reconstrucción, albergues o ayuda humanitaria."
+            >
+              <Weeks weeks={weeks} />
+            </Section>
 
-      <Section
-        label="Territorio"
-        title="Plata contratada frente a la necesidad de cada municipio"
-        note="El municipio es el de la entidad que contrata. Población y hogares sin acueducto vienen del censo 2018 del DANE."
-      >
-        <Municipalities rows={municipalities} />
-      </Section>
+            <Section
+              label="Territorio"
+              title="Plata contratada frente a la necesidad de cada municipio"
+              note="El municipio es el de la entidad que contrata. Población y hogares sin acueducto vienen del censo 2018 del DANE."
+            >
+              <Municipalities rows={municipalities} />
+            </Section>
 
-      <div className="grid gap-x-12 md:grid-cols-2">
-        <Section label="Cómo se contrata" title="Modalidades">
-          <Bars
-            items={modalities.map((row) => ({
-              key: row.kind,
-              label: row.kind,
-              detail: `${number(row.contracts)} contratos`,
-              value: row.amount,
-              display: cop(row.amount),
-            }))}
-          />
-        </Section>
+            <div className="grid gap-x-12 md:grid-cols-2">
+              <Section label="Cómo se contrata" title="Modalidades">
+                <Bars
+                  items={modalities.map((row) => ({
+                    key: row.kind,
+                    label: row.kind,
+                    detail: `${number(row.contracts)} contratos`,
+                    value: row.amount,
+                    display: cop(row.amount),
+                  }))}
+                />
+              </Section>
 
-        <Section label="A quién" title="Contratistas con más valor">
-          <Bars
-            items={providers.map((row) => ({
-              key: row.provider_document,
-              label: sentence(row.provider, 60),
-              detail: `${number(row.contracts)} contratos con ${number(row.entities)} ${row.entities === 1 ? "entidad" : "entidades"}`,
-              value: row.amount,
-              display: cop(row.amount),
-            }))}
-          />
-        </Section>
-      </div>
+              <Section label="A quién" title="Contratistas con más valor">
+                <Bars
+                  items={providers.map((row) => ({
+                    key: row.provider_document,
+                    label: sentence(row.provider_name, 60),
+                    detail: `${number(row.contracts)} contratos con ${number(row.entities)} ${row.entities === 1 ? "entidad" : "entidades"}`,
+                    value: row.amount,
+                    display: cop(row.amount),
+                  }))}
+                />
+              </Section>
+            </div>
 
-      <Section label="Emergencia" title="Los contratos más grandes que mencionan la emergencia">
-        <ul className="divide-y divide-line">
-          {emergency.map((contract) => (
-            <li key={contract.id} className="grid gap-x-6 gap-y-1 py-4 md:grid-cols-[5rem_minmax(0,1fr)_6rem]">
-              <p className="font-mono text-xs text-faint md:pt-0.5">{date(contract.sign_date)}</p>
-              <div className="min-w-0">
-                <a href={contract.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">
-                  {sentence(contract.object)}
-                </a>
-                <p className="mt-1 text-xs text-soft">
-                  {sentence(contract.entity, 70)} a {sentence(contract.provider, 60)} · {contract.kind}
-                </p>
-              </div>
-              <p className="font-mono text-sm text-signal md:text-right">{cop(contract.value)}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
+            <Section
+              label="Contratos"
+              title="Los contratos más grandes"
+              note="En amarillo, los que mencionan la emergencia. El título abre el contrato en SECOP."
+            >
+              <ul className="divide-y divide-line">
+                {largest.map((contract) => (
+                  <li key={contract.id} className="grid gap-x-6 gap-y-1 py-4 md:grid-cols-[5rem_minmax(0,1fr)_6rem]">
+                    <p className="font-mono text-xs text-faint md:pt-0.5">{date(contract.sign_date)}</p>
+                    <div className="min-w-0">
+                      <a href={contract.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">
+                        {sentence(contract.object)}
+                      </a>
+                      <p className="mt-1 text-xs text-soft">
+                        {sentence(contract.entity, 70)} a {sentence(contract.provider, 60)} · {contract.kind}
+                      </p>
+                    </div>
+                    <p className={`font-mono text-sm md:text-right ${contract.is_emergency ? "text-signal" : ""}`}>
+                      {cop(contract.value)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          </>
+        )}
+      </Filters>
 
       <footer className="border-t border-line pt-6 font-mono text-xs text-faint">
         Fuente: SECOP I y II (Colombia Compra Eficiente) y DANE, vía api.croma.run · Los mismos números en /api/stats

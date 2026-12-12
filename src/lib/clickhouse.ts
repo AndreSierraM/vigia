@@ -12,9 +12,25 @@ export function clickhouse(): ClickHouseClient {
   return client;
 }
 
+export interface Measured<T> {
+  rows: T[];
+  rowsRead: number;
+}
+
+export async function measured<T>(query: string, params: Record<string, unknown> = {}): Promise<Measured<T>> {
+  const result = await clickhouse().query({
+    query,
+    query_params: params,
+    format: "JSONEachRow",
+    clickhouse_settings: { wait_end_of_query: 1 },
+  });
+  const summary = result.response_headers["x-clickhouse-summary"];
+  const rowsRead = typeof summary === "string" ? Number(JSON.parse(summary).read_rows ?? 0) : 0;
+  return { rows: await result.json<T>(), rowsRead };
+}
+
 export async function rows<T>(query: string, params: Record<string, unknown> = {}): Promise<T[]> {
-  const result = await clickhouse().query({ query, query_params: params, format: "JSONEachRow" });
-  return result.json<T>();
+  return (await measured<T>(query, params)).rows;
 }
 
 export async function insert<T>(table: string, values: T[]): Promise<void> {
