@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { mapBounds, toGeoJSON } from "@/lib/map-geojson";
+import { mapBounds, webglSource } from "@/lib/map-geojson";
 import { mapColor, type Datum, type Geometry, type Metric, type Shape } from "@/lib/map-values";
 
 type Props = {
@@ -19,9 +19,14 @@ type Props = {
   restore: number;
   onCamera: (view: string) => void;
   focus?: Shape;
-  onSelect: (shape: Shape) => void;
+  onSelect: (code: string) => void;
   onHover: (code: string, x?:number, y?:number) => void;
   onReady: (ready: boolean) => void;
+};
+
+const cameraValue = (map: GLMap) => {
+  const { lng, lat } = map.getCenter();
+  return [lng, lat, map.getZoom()].map(n => n.toFixed(5)).join(",");
 };
 
 // SVG + the HTML list remain available until a real, styled WebGL frame loads.
@@ -30,14 +35,13 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
   // GL style is destroyed by remove() before React runs the remaining cleanups.
   const attached = useRef<GLMap | null>(null);
   const [live, setLive] = useState<GLMap | null>(null);
-  const geojson = useMemo(() => toGeoJSON(geo), [geo]);
-  const shapes = useMemo(() => new Map(geo.features.map(s => [s.code, s])), [geo]);
+  const framed = useRef(true);
+  const colors = useRef(new Map<string,string>());
   const saveCamera = useEffectEvent(onCamera);
   const select = useEffectEvent(onSelect);
   const hover = useEffectEvent(onHover);
   const ready = useEffectEvent(onReady);
-  const resize = useEffectEvent((instance: import("maplibre-gl").Map) => {
-    instance.resize();
+  const resize = useEffectEvent((instance: GLMap) => {
     if (!camera) instance.fitBounds(mapBounds(geo, focus?.box), { padding: 9, duration: 0 });
   });
 
@@ -45,12 +49,12 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
     const element = container.current;
     if (!element || !("WebGL2RenderingContext" in window)) return;
     let map: GLMap | undefined;
-    let observer: ResizeObserver | undefined;
     let stopped = false;
     function dispose() {
       if (stopped) return;
       stopped = true;
-      observer?.disconnect();
+      colors.current.clear();
+      framed.current = true;
       attached.current = null;
       setLive(null);
       map?.remove();
@@ -70,7 +74,7 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
           "Map.Title": "Mapa de contratación", "Map.KeyboardHelp": "Usa las flechas para desplazar el mapa." },
         style: {
           version: 8,
-          sources: { dane: { type: "geojson", data: geojson, tolerance: 0.15 } },
+          sources: { dane: { type: "geojson", data: webglSource(geo), tolerance: 0.15 } },
           layers: [
             { id: "fondo", type: "background", paint: { "background-color": "#edf3f3" } },
             { id: "areas", type: "fill", source: "dane", paint: {
@@ -91,8 +95,8 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
       instance.on("error", dispose);
       instance.on("webglcontextlost", dispose);
       instance.on("click", "areas", e => {
-        const shape = shapes.get(e.features?.[0]?.properties.code);
-        if (shape) select(shape);
+        const code = e.features?.[0]?.properties.code;
+        if (code) select(code);
       });
       let last = "";
       function clearHover() {
@@ -112,26 +116,27 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
       instance.on("movestart", clearHover);
       instance.on("moveend", e => {
         if (stopped || attached.current !== instance || !e.originalEvent) return;
-        const { lng, lat } = instance.getCenter();
-        saveCamera([lng, lat, instance.getZoom()].map(n => n.toFixed(5)).join(","));
+        saveCamera(cameraValue(instance));
       });
+      // MapLibre already observes and throttles element resize events.
+      instance.on("resize", () => { if (!stopped) resize(instance); });
       instance.once("load", () => {
         if (stopped) return;
-        observer = new ResizeObserver(() => { if (!stopped) resize(instance); });
-        observer.observe(element);
         attached.current = instance;
         setLive(instance);
       });
     }
     init().catch(dispose);
     return dispose;
-  }, [geo, geojson, shapes]);
+  }, [geo]);
 
   useEffect(() => {
     if (!live || attached.current !== live) return;
     for (const shape of geo.features) {
-      live.setFeatureState({ source: "dane", id: Number(shape.code) },
-        { color: mapColor(data.get(shape.code)?.[metric], max) });
+      const color = mapColor(data.get(shape.code)?.[metric], max);
+      if (colors.current.get(shape.code) === color) continue;
+      live.setFeatureState({ source: "dane", id: Number(shape.code) }, {color});
+      colors.current.set(shape.code,color);
     }
     ready(true);
   }, [live, data, geo, metric, max]);
@@ -159,7 +164,14 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
 
   useEffect(() => {
     if (!live || attached.current !== live) return;
+    // Constructor bounds cover the default frame. URL updates from a local
+    // pan are already reflected on the canvas, unlike back/forward navigation.
+    if (framed.current) {
+      framed.current = false;
+      if (!camera && !focus) return;
+    }
     if (camera) {
+      if (cameraValue(live) === camera) return;
       const [lng, lat, zoom] = camera.split(",").map(Number);
       live.jumpTo({ center:[lng, lat], zoom });
     } else {

@@ -12,7 +12,25 @@ export const metrics: Record<Metric, string> = {
   signals: "Cobertura de señales · destacados",
 };
 
-export function mapValues(shapes: Pick<Shape, "code" | "name">[], rows: MapRow[], summary: Summary, department: string, scope: string | null) {
+type Locations = Pick<Shape, "code" | "name">[];
+type Directory = { byCode: Map<string,string>; byName: Map<string,string | null> };
+// Geo files are immutable; amounts and filters never enter this index.
+const directories = new WeakMap<Locations, Directory>();
+function directory(shapes: Locations) {
+  const found = directories.get(shapes);
+  if (found) return found;
+  const byCode = new Map<string,string>(), byName = new Map<string,string | null>();
+  for (const shape of shapes) {
+    const name = key(shape.name);
+    byCode.set(shape.code, name);
+    byName.set(name, byName.has(name) ? null : shape.code);
+  }
+  const index = { byCode, byName };
+  directories.set(shapes, index);
+  return index;
+}
+
+export function mapValues(shapes: Locations, rows: MapRow[], summary: Summary, department: string, scope: string | null) {
   const out = new Map<string, Datum>();
   // Never spread a single-department total across locations or assume execution sites.
   if (department === "co") {
@@ -21,22 +39,17 @@ export function mapValues(shapes: Pick<Shape, "code" | "name">[], rows: MapRow[]
     }
     return out;
   }
-  const byCode = new Map(shapes.map(s => [s.code, s]));
-  const byName = new Map<string, string | null>();
-  for (const s of shapes) {
-    const name = key(s.name);
-    byName.set(name, byName.has(name) ? null : s.code);
-  }
+  const { byCode, byName } = directory(shapes);
   const ambiguous = new Set<string>();
   for (const row of rows) {
     if (!row.name || row.name.includes("/") || (row.department_code && row.department_code !== department)) continue;
     const code = row.territory_code;
     // Historic Croma rollups lack DIVIPOLA. Require one exact normalized match within a known department.
     const name = key(row.name);
-    const id = code ? byCode.get(code) : scope === department ? byCode.get(byName.get(name) ?? "") : undefined;
-    if (!id || key(id.name) !== name) continue;
-    if (out.has(id.code)) ambiguous.add(id.code);
-    else out.set(id.code, row);
+    const id = code || (scope === department ? byName.get(name) : undefined);
+    if (!id || byCode.get(id) !== name) continue;
+    if (out.has(id)) ambiguous.add(id);
+    else out.set(id, row);
   }
   for (const id of ambiguous) out.delete(id);
   return out;

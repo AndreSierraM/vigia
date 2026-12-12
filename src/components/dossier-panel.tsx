@@ -17,11 +17,14 @@ type Props = {
   item?: { recordId: string; target: UnitPrice; references: readonly UnitPrice[] };
 };
 
-function Money({ amount, label }: { amount: string | number | null | undefined; label: string }) {
+function Money({ amount, label, main = false }: { amount: string | number | null | undefined; label: string; main?: boolean }) {
   const display = pesos(amount);
-  return <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-    <dt className="text-muted-foreground">{label}</dt>
-    <dd className={display ? "text-xl font-semibold tracking-tight tabular-nums sm:mt-1" : "text-muted-foreground sm:mt-2"}>
+  const length = display?.length ?? 0;
+  const size = length > 18 ? "text-base sm:text-lg" : length > 14 ? "text-lg xl:text-xl" :
+    main ? "text-[1.75rem] xl:text-[2.125rem]" : "text-xl xl:text-2xl";
+  return <div className={main ? "col-span-full min-w-0 sm:col-span-1" : "min-w-0 sm:border-l sm:pl-4 xl:pl-6"}>
+    <dt className="text-[13px] text-muted-foreground">{label}</dt>
+    <dd className={display ? "mt-1 font-medium leading-tight tracking-[-.035em] tabular-nums " + size : "mt-1 text-base text-muted-foreground"}>
       {display ?? "Sin dato"}
     </dd>
   </div>;
@@ -51,21 +54,20 @@ function History({ signed, evidence }: { signed: string | null; evidence?: Inves
 }
 
 function Priority({ risk }: { risk: RiskReport }) {
-  return <section aria-label="Prioridad de revisión">
-    <h2 className="text-base font-semibold">Prioridad de revisión</h2>
-    <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">
-      {risk.score === null ? "Sin puntaje" : risk.score + " / 100"}
-    </p>
-    <div className="mt-3 flex items-baseline justify-between gap-2 tabular-nums">
-      <span>Cobertura ponderada</span><strong>{share(risk.coverage)}</strong>
+  return <section aria-label="Prioridad de revisión" className="min-w-0 border-t pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="font-semibold">Cobertura de evidencia</h2>
+      <span className="text-lg font-semibold leading-none tabular-nums">{share(risk.coverage)}</span>
     </div>
-    <svg aria-hidden="true" className="my-1 h-4 w-full" viewBox="0 0 100 16" preserveAspectRatio="none">
+    <svg aria-hidden="true" className="my-1.5 h-3 w-full" viewBox="0 0 100 16" preserveAspectRatio="none">
       <rect y="4" width="100" height="8" className="fill-border" />
       <rect y="4" width={risk.coverage * 100} height="8" className="fill-foreground" />
       <path d={"M" + risk.policy.minCoverage * 100 + " 0v16"} stroke="currentColor" vectorEffect="non-scaling-stroke" strokeWidth="2"/>
     </svg>
-    <p className="text-xs leading-5 text-muted-foreground">{risk.evaluated} de {risk.applicable} puntos posibles con evidencia.
-      {" "}Mínimo: {share(risk.policy.minCoverage)}. {risk.score == null ? "Faltan soportes para puntuar." : "No es una probabilidad de fraude."}</p>
+    <p className="text-[13px] text-muted-foreground">
+      <strong className="font-medium text-foreground">{risk.score == null ? "Sin puntaje" : "Prioridad " + risk.score + " / 100"}</strong>
+      {" · "}{risk.score == null ? "Se requiere al menos " + share(risk.policy.minCoverage) + "." : "No es una probabilidad de fraude."}
+    </p>
   </section>;
 }
 
@@ -73,24 +75,27 @@ function SignalRow({ signal, assessed }: { signal: Signal; assessed: boolean }) 
   const [owner, evidence, missing] = signalHelp[signal.id];
   const contribution = assessed ? signal.contribution : null;
   const points = contribution == null ? null : contribution.toLocaleString("es-CO", { maximumFractionDigits: 1 });
-  return <li className="grid gap-x-5 gap-y-1 border-t py-3 sm:grid-cols-[30%_1fr_6rem]">
+  const title = signal.id === "overpaid" ? "Conciliación de pagos" : signal.id === "recordedSanctions" ? "Antecedentes" : signal.label;
+  const action = signal.value == null ? missing : signal.id === "recordedSanctions" && signal.value === 0 ?
+    "Verificar antecedentes en la fuente oficial antes de contratar." : signal.action + ". " + signal.limitation;
+  return <li className="grid items-start gap-x-5 gap-y-1 border-t py-3 sm:grid-cols-[minmax(11rem,33%)_1fr]">
     <div>
-      <h3 className="font-semibold">{signal.id === "overpaid" ? "Conciliación de pagos" : signal.label}</h3>
-      <span className="text-xs text-muted-foreground">{owner} · Peso {signal.weight}</span>
+      <h3 className="font-semibold">{title}</h3>
+      <p className="text-xs leading-5 text-muted-foreground">{owner} · Peso {signal.weight}</p>
     </div>
     <div>
       <p className={signal.severity === 1 ? "font-semibold text-signal" : "font-medium"}>
-        {signal.value == null && signal.id === "overpaid" ? "Por conciliar" : observation(signal)}{signal.severity === 1 && " · Revisar"}
+        {signal.value == null ? (signal.id === "overpaid" ? "Por conciliar" : evidence + " sin verificar") :
+          observation(signal)}{signal.severity === 1 && " · Revisar"}
       </p>
-      <p className="text-muted-foreground">{signal.value == null ? missing : signal.id === "recordedSanctions" && signal.value === 0 ?
-        "Verificar antecedentes en la fuente oficial antes de contratar." : signal.action + ". " + signal.limitation}</p>
-    </div>
-    <div className="text-xs text-muted-foreground tabular-nums sm:text-right">
-      {points != null && <span>{points} pts</span>}
-      {points != null && <div aria-hidden="true" className="my-1.5 h-1.5 bg-muted">
-        <div className="h-full bg-signal" style={{ width: contribution + "%" }}/>
+      <p className="text-[13px] leading-5 text-muted-foreground">{action}</p>
+      {signal.value != null && <p className="mt-1 text-xs text-muted-foreground">Fuente: {evidence}</p>}
+      {points != null && <div className="mt-1 flex items-center gap-3 text-xs tabular-nums">
+        <span>{points} pts</span>
+        <span aria-hidden="true" className="h-1.5 w-32 bg-muted">
+          <span className="block h-full bg-signal" style={{ width: contribution + "%" }}/>
+        </span>
       </div>}
-      <p className="mt-1">{signal.value == null ? "Falta: " : "Fuente: "}{evidence}</p>
     </div>
   </li>;
 }
@@ -109,7 +114,7 @@ function Signals({ risk, cohort: input }: { risk: RiskReport; cohort?: Cohort })
       </summary>
       <ol start={4}>{rows.slice(3)}</ol>
       {!sorted.some(s => s.id === "bids") && <p className="mb-2">Oferta única no aplica a contratación directa.</p>}
-      <p className="text-xs text-muted-foreground">Cada aporte equivale a 100 × peso activado / peso evaluado.
+      <p className="text-xs text-muted-foreground">{risk.evaluated} de {risk.applicable} puntos posibles con evidencia. Cada aporte equivale a 100 × peso activado / peso evaluado.
         {" "}Corte de evaluación: {when(risk.asOf)} · Modelo {risk.version}.</p>
       {cohort && cohort.population > 0 ?
         <p className="mt-2 tabular-nums">De {cohort.population} expedientes elegibles, {cohort.evaluated} con puntaje y {cohort.insufficient} sin cobertura.
@@ -150,65 +155,98 @@ function PriceRange({ item, detail }: Pick<Props, "item" | "detail">) {
 
 export function DossierPanel({ detail, origin, supplier, investigation, consultedAt, backHref, exportHref, children, cohort, item }: Props) {
   const { record, risk, emergency } = detail;
-  const amount = pesos(investigation?.contracted) == null ? record.value : investigation?.contracted;
-  return <article id="expediente" aria-labelledby="case-title" className="panel mb-6 scroll-mt-4 text-sm leading-relaxed [overflow-wrap:anywhere]">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <ResultsLink href={backHref} className="inline-flex min-h-10 items-center gap-1.5 font-medium no-print"><ArrowLeft aria-hidden className="size-4"/>Volver a resultados</ResultsLink>
-      <div className="flex flex-wrap gap-2 no-print">
-        {record.url && <a className={buttonVariants({ size:"lg" })} href={record.url} target="_blank" rel="noreferrer">
-          Abrir SECOP <ArrowUpRight aria-hidden/>
-        </a>}
-        <a className={buttonVariants({ variant:"outline", size:"lg" })} download="vigia-expediente.json" href={exportHref}>
-          <Download aria-hidden/>Descargar ficha JSON
-        </a>
-        {children}
-      </div>
+  const hasContractSnapshot = pesos(investigation?.contracted) !== null;
+  const amount = hasContractSnapshot ? investigation?.contracted : record.value;
+  const cutoff = when(investigation?.asOf);
+  const width = Math.max(...[investigation?.invoiced, investigation?.paid].map(v => pesos(v)?.length ?? 0));
+  const columns = width > 14 ? "grid-cols-1 sm:[&>div]:border-l-0 sm:[&>div]:pl-0" :
+    width > 10 ? "grid-cols-1 sm:grid-cols-[1.25fr_1fr_1fr]" : "grid-cols-2 sm:grid-cols-[1.25fr_1fr_1fr]";
+  const object = record.object?.trim() || "Objeto no disponible en esta consulta.";
+  const short = object.length > 260 ? object.slice(0, 220).replace(/\s+\S*$/, "") + "…" : null;
+  return <article id="expediente" aria-labelledby="case-title"
+    className="mb-6 scroll-mt-4 border-b border-ink bg-card px-4 pb-4 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-6 sm:pb-5">
+    <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b py-2 no-print">
+      <ResultsLink href={backHref} className="inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium"><ArrowLeft aria-hidden className="size-4"/>Volver a resultados</ResultsLink>
+      {record.url && <a className={buttonVariants({ size:"lg" })} href={record.url} target="_blank" rel="noreferrer">
+        Abrir SECOP <ArrowUpRight aria-hidden/>
+      </a>}
     </header>
-    <div className="mt-4 grid gap-6 border-t pt-5 lg:grid-cols-[minmax(0,2.1fr)_minmax(17rem,1fr)] lg:gap-8">
-      <div className="min-w-0">
-        <p className="eyebrow">Expediente · {record.id}</p>
-        <h1 id="case-title" className="mt-1 text-2xl font-semibold tracking-tight sm:text-[1.65rem]">{record.entity || "Entidad sin identificar en esta consulta"}</h1>
-        <p className="mt-1 text-muted-foreground">{record.kind || "Sin modalidad"} · Firma: {when(record.sign_date) ?? "sin fecha"}</p>
-        <p className="mt-3 max-w-[90ch]">{record.object || "Objeto no disponible en esta consulta."}</p>
-        <dl className="mt-5 grid gap-3 border-t pt-4 sm:grid-cols-3">
-          <Money label="Contratado" amount={amount}/>
-          <Money label="Facturado" amount={investigation?.invoiced}/>
-          <Money label="Pagado" amount={investigation?.paid}/>
-        </dl>
-        <p className="mt-2 border-b pb-4 text-xs text-muted-foreground">
-          COP · Contratado: {investigation?.contracted ? investigation.source : origin}.
-          {investigation && " Facturación y pagos: " + investigation.source + " · Corte: " + when(investigation.asOf)}
-          {investigation?.status === "partial" && " · Evidencia parcial."}
-          {" "}Un monto contratado no prueba el pago.
-        </p>
-        <History signed={record.sign_date} evidence={investigation}/>
-        <div className="mt-5"><Signals risk={risk} cohort={cohort}/></div>
-      </div>
-      <aside className="min-w-0 space-y-5 border-t pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-        <Priority risk={risk}/>
-        <section className="border-t pt-4">
-          <h2 className="font-semibold">Relación con el sismo</h2>
-          <p className="mt-1">{emergency.label}. {emergency.reason}</p>
+
+    <div className="py-4 sm:py-5">
+      <p className="text-xs text-muted-foreground">Expediente · <span className="tabular-nums">{record.id}</span></p>
+      <h1 id="case-title" className="mt-1 text-[1.4rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{record.entity || "Entidad sin identificar en esta consulta"}</h1>
+      <p className="mt-1 text-[13px] text-muted-foreground">{record.kind || "Sin modalidad"} · Firma: {when(record.sign_date) ?? "sin fecha"}</p>
+      {short ? <details className="group mt-2 max-w-[105ch]">
+        <summary className="list-none">
+          <span className="group-open:hidden print:hidden">{short} </span>
+          <span className="text-[13px] font-medium underline underline-offset-2 no-print">
+            <span className="group-open:hidden">Ver objeto completo</span>
+            <span className="hidden group-open:inline">Ver menos</span>
+          </span>
+          <span className="hidden print:block">{object}</span>
+        </summary>
+        <p className="no-print">{object}</p>
+      </details> : <p className="mt-2 max-w-[105ch]">{object}</p>}
+    </div>
+
+    <div className="grid items-center gap-4 border-y border-foreground/40 py-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-6">
+      <dl aria-label="Valores en pesos colombianos" className={"grid gap-x-3 gap-y-2 " + columns}>
+        <Money label="Contratado" amount={amount} main/>
+        <Money label="Facturado" amount={investigation?.invoiced}/>
+        <Money label="Pagado" amount={investigation?.paid}/>
+      </dl>
+      <Priority risk={risk}/>
+    </div>
+    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+      Valores en COP. {cutoff ? "Facturación y pagos al " + cutoff + ". " : ""}
+      {investigation?.invoiced == null || investigation?.paid == null ?
+        "«Sin dato» no equivale a cero." : "El valor contratado no acredita el pago."}
+    </p>
+
+    <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-6">
+      <Signals risk={risk} cohort={cohort}/>
+      <aside className="min-w-0 space-y-4 border-t pt-4 text-[13px] lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+        <section>
+          <h2 className="text-base font-semibold">Relación con el sismo</h2>
+          <p className="mt-2"><strong className="font-medium">{emergency.label}.</strong> {emergency.reason}</p>
           {!!emergency.evidence.length && <p className="mt-1 text-muted-foreground">Coincidencias: {emergency.evidence.join(", ")}</p>}
         </section>
-        <section className="border-t pt-4">
-          <h2 className="font-semibold">Historial del proveedor</h2>
-          {supplier?.contracts != null && <p className="mt-1 tabular-nums">{supplier.contracts} contratos
-            {supplier.firstContract && " · Primera firma: " + when(supplier.firstContract)}</p>}
-          <p className="mt-1 text-muted-foreground">{supplier?.coverage ?? "Sin perfil verificado para esta consulta."}</p>
-          {supplier?.asOf && <p className="mt-1 text-xs text-muted-foreground">{supplier.source} · {when(supplier.asOf)}</p>}
+        <section className="border-t pt-3">
+          <h2 className="text-sm font-semibold">Historial del proveedor</h2>
+          {supplier?.contracts != null ? <p className="mt-1 tabular-nums">{supplier.contracts} contratos
+            {supplier.firstContract && " · Primera firma: " + when(supplier.firstContract)}</p>
+            : <p className="mt-1 text-muted-foreground">Sin perfil verificado en este corte.</p>}
+          {supplier?.asOf && <p className="text-xs leading-5 text-muted-foreground">{supplier.source} · {when(supplier.asOf)} · No certifica antecedentes.</p>}
         </section>
-        <section className="border-t pt-4">
-          <h2 className="font-semibold">Precio por unidad</h2>
+        <section className="border-t pt-3">
+          <h2 className="text-sm font-semibold">Precio por unidad</h2>
           <PriceRange detail={detail} item={item}/>
         </section>
       </aside>
     </div>
-    <footer className="mt-5 flex flex-wrap justify-between gap-2 border-t pt-4 text-xs text-muted-foreground">
-      <p>{origin} · Consulta: {when(consultedAt)} · {emergency.version}</p>
-      <p>{detail.scope}</p>
-      {!record.url && <p>Sin enlace oficial verificado.</p>}
+    <footer className="mt-4 border-t">
+      <p className="hidden print:block">{origin} · Consulta: {when(consultedAt)}. {detail.scope}</p>
+      <History signed={record.sign_date} evidence={investigation}/>
+      <div className="flex flex-wrap items-start justify-between gap-2 pt-2">
+        <details className="group min-w-0 flex-1 basis-60 text-[13px]">
+          <summary className="flex min-h-10 items-center gap-2 font-medium">
+            Fuentes y alcance <ChevronDown aria-hidden className="size-4 group-open:rotate-180"/>
+          </summary>
+          <div className="max-w-[88ch] space-y-1 pb-2 text-muted-foreground">
+            <p>Consulta: {when(consultedAt)} · {origin}. Contratado: {hasContractSnapshot ? investigation?.source : origin}.</p>
+            {investigation && <p>Facturación y pagos: {investigation.source} · Corte: {cutoff ?? "sin fecha"}{investigation.status === "partial" && " · Evidencia parcial"}.</p>}
+            {supplier && <p>{supplier.coverage}</p>}
+            <p>Clasificación del evento: {emergency.version}. {detail.scope}</p>
+            {!record.url && <p>Sin enlace oficial verificado.</p>}
+          </div>
+        </details>
+        <div className="flex flex-wrap gap-2 no-print">
+          <a className={buttonVariants({ variant:"outline", size:"lg" })} download="vigia-expediente.json" href={exportHref}>
+            <Download aria-hidden/>Descargar ficha JSON
+          </a>
+          {children}
+        </div>
+      </div>
     </footer>
   </article>;
 }
-

@@ -68,6 +68,13 @@ try {
   };
   const btn = name=>page.getByRole("button",{name});
   const press = async name=>{if(process.env.PILOT_DEBUG)console.log(String(name)); await btn(name).click();};
+  const expandBudget = async ()=>{
+    if(!mobile) return;
+    const toggle=page.getByRole("complementary",{name:"Presupuesto y seguimiento"}).getByRole("button",{name:/Presupuesto$/});
+    await toggle.waitFor();
+    if(await toggle.getAttribute("aria-expanded")==="false") await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+  };
   const message = async pattern=>page.getByRole("dialog").getByRole("status").filter({hasText:pattern}).first().waitFor();
   if(mobile) await page.addInitScript(()=>{
     const get=HTMLCanvasElement.prototype.getContext;
@@ -146,6 +153,7 @@ try {
   await page.getByLabel(/Referencia de recibido sintético/).fill("SIM-REC-001");
   await press(/Confirmar recibido/); await message(/Recibido registrado/);
   await press(/Autorizar/); await message(/Autorizada en simulación/);
+  await expandBudget();
   const history = await download(btn(/Descargar historial JSON/));
   assert.equal(history.simulated,true);
   assert.equal(history.committed,175000000);
@@ -163,6 +171,7 @@ try {
   await page.waitForFunction(()=>document.activeElement?.textContent.includes("Verificar compra"));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true);
   await trigger.press("Enter");
+  await expandBudget();
   await press(/^Reiniciar$/);
   await press(/^Actores y aportes$/);
   await page.getByText(/Registrar actor de prueba/).click();

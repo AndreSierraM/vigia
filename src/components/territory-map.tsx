@@ -23,7 +23,10 @@ const decimal = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2, minim
 const fmt = (n: number | null | undefined, m: Metric, exact = false) => n == null || !Number.isFinite(n) ? "Sin datos"
   : m === "contracts" ? number(n) : m === "ipm" || m === "signals" ? decimal.format(n) + "%"
   : exact ? "$" + decimal.format(n) : cop(n);
+// Keep country + two recent departments. Decoded polygons and names are
+// weakly keyed by these immutable geometry objects, never by user filters.
 const files = new Map<string, Geometry>();
+const alphabetic = new Intl.Collator("es-CO", { sensitivity:"base" });
 const control = "h-9 min-w-0 max-w-full rounded-md border border-input bg-card px-2 text-sm text-ink";
 type Point = { code: string; x: number; y: number };
 const sources = { "croma-public":"Croma · SECOP", "clickhouse-direct":"SECOP · ClickHouse", "clickhouse-demo":"Simulación" };
@@ -71,12 +74,22 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
     const abort = new AbortController();
     async function load() {
       const cached = files.get(layer);
-      if (cached) return cached;
-      const result = await fetch("/territorios/" + layer + ".json", { signal: abort.signal });
+      if (cached) {
+        files.delete(layer);
+        files.set(layer,cached);
+        return cached;
+      }
+      const result = await fetch("/territorios/" + layer + ".json", { signal: abort.signal, priority: "high" });
       if (!result.ok) throw new Error("Sin geometría");
       const geo = await result.json() as Geometry;
       if (!geo.features?.length || geo.box.length !== 4) throw new Error("Límites incompletos");
+      if (abort.signal.aborted) return geo;
       files.set(layer, geo);
+      if (files.size > 3) {
+        for (const code of files.keys()) {
+          if (code !== "co") { files.delete(code); break; }
+        }
+      }
       return geo;
     }
     load().then(geo => { if (!abort.signal.aborted) setLoaded({ layer, geo }); })
@@ -90,19 +103,32 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const procurement = useMemo(() => mapValues(geo?.features ?? [], rows, summary, layer, scope), [geo, rows, summary, layer, scope]);
   const data = useMemo(() => mapLayer(metric, geo?.features ?? [], procurement, signals),
     [geo, metric, procurement, signals]);
-  const max = Math.max(0, ...Array.from(data.values(), d => d[metric] ?? 0));
-  const ranked = useMemo(() => [...shapes.values()].sort((a, b) =>
-    (data.get(b.code)?.[metric] ?? -1) - (data.get(a.code)?.[metric] ?? -1) || a.name.localeCompare(b.name, "es")), [shapes, data, metric]);
-  const names = useMemo(() => ranked.filter(s => key(s.name).includes(key(q)) || s.code.startsWith(q.trim())), [ranked,q]);
+  const { max, count } = useMemo(() => {
+    let max = 0, count = 0;
+    for (const row of data.values()) {
+      const value = row[metric];
+      if (value != null && Number.isFinite(value)) { max = Math.max(max, value); count++; }
+    }
+    return { max, count };
+  }, [data,metric]);
+  // An alphabetical directory is stable when the user changes metric. Never
+  // turn a change in amounts or coverage into a new implicit selection.
+  const places = useMemo(() => [...shapes.values()].sort((a,b) => alphabetic.compare(a.name,b.name)),[shapes]);
+  const names = useMemo(() => {
+    const term = key(q);
+    if (!term) return national ? [] : places;
+    return places.filter(s => key(s.name).includes(term) || s.code.startsWith(term));
+  }, [places,q,national]);
   const selected = shapes.get(active) ?? (national ? shapes.get(scope ?? "") :
-      filter ? ranked.find(s => key(s.name) === filter) : undefined) ?? ranked[0];
+    filter ? places.find(s => key(s.name) === filter) : undefined) ??
+    (procurement.has(layer + "001") ? shapes.get(layer + "001") : undefined) ??
+    places.find(s => procurement.has(s.code)) ?? places[0];
   const value = selected && data.get(selected.code);
   const compared = shapes.get(params.get("comparar") ?? "");
   const comparedValues = selected && compared && compareTerritories(data, metric, selected.code, compared.code);
   const detail = hover && shapes.get(hover.code);
   const current = files.get("co")?.features.find(s => s.code === layer);
   const title = current ? label(current) : layer === "27" ? "Chocó" : "Departamento " + layer;
-  const count = ranked.filter(s => data.get(s.code)?.[metric] != null).length;
   const sourceName = contextual ? "DANE · IPM" : sources[source as keyof typeof sources] ?? "SECOP";
   const period = contextual ? "Año no informado" :
     summary.first_date && summary.last_date ? summary.first_date + " a " + summary.last_date : "Sin fecha de firma";
@@ -133,6 +159,10 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   function choose(s: Shape) {
     if (national) navigate(s.code); else navigate(layer, s.code);
   }
+  function chooseByCode(code: string) {
+    const shape = shapes.get(code);
+    if (shape) choose(shape);
+  }
   function evidence(s: Shape) {
     setSheet(false);
     if (onSelect) return onSelect(key(s.name));
@@ -147,11 +177,12 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
     setHover(code ? { code, x, y } : undefined);
   }
 
-  const compareOptions = selected && !national && !evidenceLayer
-    ? ranked.filter(s => compareTerritories(data, metric, selected.code, s.code)) : [];
+  const selectedCode = String(selected?.code ?? "");
+  const compareOptions = useMemo(() => selectedCode && !national && !evidenceLayer
+    ? places.filter(s => compareTerritories(data, metric, selectedCode, s.code)) : [], [selectedCode,national,evidenceLayer,places,data,metric]);
   const panel = selected && <>
     <div className="flex items-baseline justify-between gap-2">
-      <h3 className="text-xl font-semibold tracking-tight text-ink">{label(selected)}</h3>
+      <h3 className="text-xl font-semibold tracking-tight text-ink before:mr-2 before:inline-block before:h-4 before:w-1 before:rounded-sm before:bg-primary">{label(selected)}</h3>
       <span className="shrink-0 font-mono text-xs text-soft">DANE {selected.code}</span>
     </div>
     <div className="border-b border-line pb-3" aria-live="polite">
@@ -193,11 +224,11 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const list = <>
     <Input type="search" value={q} aria-label="Buscar territorio" placeholder={national ? "Departamento o código" : "Municipio o código"} onChange={e => setQ(e.target.value)} className="h-9"/>
     <div className="mt-1 max-h-40 overflow-y-auto overscroll-contain">
-      {(!national || q ? names : []).map(s => <Button key={s.code} type="button" variant="ghost" aria-pressed={s.code === selected?.code}
+      {names.map(s => <Button key={s.code} type="button" variant="ghost" aria-pressed={s.code === selected?.code}
         onClick={() => choose(s)} className="flex h-auto min-h-9 w-full justify-between gap-2 rounded-sm px-2 py-1.5 text-left font-normal whitespace-normal aria-pressed:bg-muted">
         <span>{label(s)}</span><span className="shrink-0 text-xs text-soft tabular-nums">{fmt(data.get(s.code)?.[metric],metric)}</span>
       </Button>)}
-      {!names.length && <p className="py-2 text-xs text-soft">Sin coincidencias.</p>}
+      {!!q && !names.length && <p className="py-2 text-xs text-soft">Sin coincidencias.</p>}
     </div>
   </>;
 
@@ -213,10 +244,10 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
           <option value="ipm">Necesidad · IPM</option>
           <option value="signals">Revisión · Cobertura de señales</option>
         </select>
-        <span className="hidden text-xs text-soft md:block">{sourceName} · {period}</span>
+        <span className="ml-auto hidden text-xs text-soft md:block">{sourceName} · {period}</span>
       </div>
       <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(320px,32%)]">
-        <div className="relative h-[clamp(255px,39dvh,390px)] min-w-0 overflow-hidden bg-[#edf3f3] lg:h-[clamp(415px,54dvh,680px)]">
+        <div className="relative h-[clamp(280px,42svh,420px)] min-w-0 overflow-hidden bg-[#edf3f3] lg:h-[clamp(415px,54dvh,680px)]">
           {geo ? <>
             {!interactive && <svg className="h-full w-full" role="group" aria-label={national ? "Colombia, seleccione un departamento" : title + ": seleccione un municipio"}
               viewBox={view(zoom && selected ? selected.box : geo.box)} onMouseLeave={() => setHover(undefined)}>
@@ -236,7 +267,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
               <MapLibreView key={layer} geo={geo} data={data} metric={metric} max={max}
                 label={national ? "Colombia" : title} selected={selected?.code} compared={comparedValues ? compared?.code : undefined} hovered={hover?.code}
                 focus={zoom ? selected : undefined} restore={restore} camera={viewport}
-                onCamera={vista => update({vista,encuadre:""},true)} onHover={tooltip} onSelect={choose} onReady={setInteractive}/>
+                onCamera={vista => update({vista,encuadre:""},true)} onHover={tooltip} onSelect={chooseByCode} onReady={setInteractive}/>
             </div>
             <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
               <Button variant="outline" size="sm" type="button" className="bg-card text-xs" onClick={() => { setRestore(r => r+1); update({vista:"", encuadre:""}); }}>
@@ -245,10 +276,12 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
                 onClick={() => update({divipola:selected.code,encuadre:zoom ? "" : "1",vista:""})}>
                 <LocateFixed aria-hidden/> {zoom ? "Ver departamento" : "Acercar"}</Button>}
             </div>
-            {hover && detail && <div role="tooltip" className="pointer-events-none absolute z-10 w-56 rounded-md border border-line bg-card p-2 text-xs"
-              style={{left:"clamp(6px,"+(hover.x+14)+"px,100% - 230px)",top:"clamp(6px,"+(hover.y+10)+"px,100% - 96px)"}}>
-              <strong>{label(detail)}</strong><p className="font-mono">{fmt(data.get(detail.code)?.[metric],metric,true)}</p>
-              <p className="mt-1 text-soft">{sourceName} · {period}</p>
+            {hover && detail && <div role="tooltip" className="pointer-events-none absolute z-10 w-56 max-w-[95%] rounded-md border border-line bg-card px-3 py-2 text-xs shadow-sm"
+              style={{left:"clamp(6px,"+(hover.x+14)+"px,100% - 230px)",top:"clamp(6px,"+(hover.y+10)+"px,100% - 126px)"}}>
+              <div className="flex justify-between gap-2"><strong>{label(detail)}</strong><span className="font-mono text-soft">{detail.code}</span></div>
+              <p className="mt-1 text-soft">{metrics[metric]}</p>
+              <p className="text-base font-semibold tracking-tight tabular-nums">{fmt(data.get(detail.code)?.[metric],metric,true)}</p>
+              <p className="mt-1 border-t border-line pt-1 text-soft">{sourceName} · {period}</p>
             </div>}
           </> : <div className="grid h-full place-items-center text-sm" role="status">
             {loaded?.layer === layer ? <Button variant="outline" type="button" onClick={() => setRetry(r=>r+1)}>No cargó el mapa. Reintentar</Button> : "Cargando cartografía…"}
@@ -266,9 +299,12 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
         {bins(max,metric).map(b => <span key={b.color} title={"> "+fmt(b.lower,metric,true)+" y ≤ "+fmt(b.upper,metric,true)}>
           <i className="mr-1 inline-block size-2.5" style={{background:b.color}}/>≤ {fmt(b.upper,metric)}</span>)}
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 lg:hidden">
-        <div className="min-w-0 text-sm"><strong>{selected && label(selected)}</strong><div>{fmt(value?.[metric],metric)}</div></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 lg:hidden">
+        <div className="flex w-full min-w-0 items-baseline justify-between gap-2 text-sm" aria-live="polite">
+          <strong>{selected && label(selected)}</strong><span className="shrink-0 font-medium tabular-nums">{fmt(value?.[metric],metric,true)}</span>
+        </div>
         {national && selected && <Button size="sm" type="button" onClick={() => choose(selected)}>Ver {label(selected)}</Button>}
+        {!national && selected && !!procurement.get(selected.code)?.contracts && <Button size="sm" type="button" onClick={() => evidence(selected)}>Ver evidencia</Button>}
         <Dialog open={sheet} onOpenChange={setSheet}>
           <DialogTrigger render={<Button size="sm" variant="outline" type="button"/>}><ListFilter aria-hidden/>Lista y detalle</DialogTrigger>
           <DialogContent className="top-auto bottom-0 left-0 max-h-[84dvh] w-full max-w-full translate-x-0 translate-y-0 overflow-y-auto rounded-b-none sm:max-w-full">
@@ -282,6 +318,6 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
       Sede de la entidad, no lugar de ejecución. Cobertura de compras: Chocó.{" "}
       Límites simplificados <a className="underline" href="https://geoportal.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/MapServer">MGN 2025</a>, Departamento Administrativo Nacional de Estadística - DANE: <a className="underline" href="https://www.dane.gov.co/">www.dane.gov.co</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
     </p>
-    <noscript>Consulta las cifras por municipio en la tabla territorial del observatorio.</noscript>
+    <noscript>Activa JavaScript para consultar el mapa y su listado por territorio.</noscript>
   </section>;
 }

@@ -5,7 +5,7 @@ import { DemoSession } from "@/components/demo-session";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
-const victor = Victor_Mono({ variable: "--font-victor", subsets: ["latin"] });
+const victor = Victor_Mono({ variable: "--font-victor", subsets: ["latin"], preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL

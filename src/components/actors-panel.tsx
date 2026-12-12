@@ -11,6 +11,7 @@ import { key } from "@/lib/territory";
 
 type Props = {
   ledger: Ledger;
+  locked: boolean;
   onLedgerChange: (next: Ledger) => void;
   onPropose: (data: {actor: string; bucket: string; activity: Activity}) => void;
 };
@@ -19,10 +20,10 @@ const roles = ["Aportante","Ejecutor","Receptor"] as const;
 const states = {presence:"Presencia", committed:"Compromiso", active:"En curso", delivered:"Entregado", cancelled:"Anulado"};
 const filters = {
   type: ["Tipo", ...types], role: ["Rol", ...roles], bucket:["Rubro","Agua","Salud","Albergues"],
-  place:["Territorio","Quibdó","Sin ubicación"], period:["Periodo","Octubre 2026","Noviembre 2026","Sin periodo"],
+  place:["Territorio","Quibdó","Sin ubicación"], period:["Periodo","Octubre 2026","Noviembre 2026","Diciembre 2026","Sin periodo"],
   status:["Estado","Presencia","Compromiso","En curso","Entregado","Sin actividad registrada"],
 } as const;
-const selector = "min-h-10 w-full rounded-lg border border-input bg-card px-2 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+const selector = "min-h-10 w-full min-w-0 rounded-lg border border-input bg-card px-2 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 const exact = (value:number) => "$" + number(value);
 const typeOf = (a:Actor) => a.type ?? (a.id === "alcaldia" ? "Estado" : "ONG");
 const roleOf = (a:Actor) => a.role ?? (a.id === "ong" ? "Ejecutor" : "Aportante");
@@ -51,7 +52,7 @@ function Register({ledger,onLedgerChange}: Pick<Props,"ledger" | "onLedgerChange
     <summary className="flex cursor-pointer items-center gap-2 font-medium"><Plus aria-hidden className="size-4"/>
       Registrar actor de prueba <ChevronDown aria-hidden className="ml-auto size-4 group-open:rotate-180"/></summary>
     <form onSubmit={add} className="mt-3 space-y-3">
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 @lg:grid-cols-3">
         <label>Tipo<select className={selector} name="type">{types.map(t => <option key={t}>{t}</option>)}</select></label>
         <label>Rol principal<select className={selector} name="role">{roles.map(r => <option key={r}>{r}</option>)}</select></label>
         <label>Aporte en COP<Input className="h-10" required type="number" name="amount" min={0} max={1000000000000} step={1} defaultValue={25000000}/></label>
@@ -75,7 +76,7 @@ function Balance({row}: {row:ReturnType<typeof actorBalances>[number]}) {
   return <div className="space-y-2">
     <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-muted">{total > 0 && parts.map(([title,value,color]) =>
       <span key={title} className={color} style={{width:(value / total * 100) + "%"}}/>)}</div>
-    <dl className="grid gap-1 text-xs sm:grid-cols-2">{parts.map(([title,value,color]) =>
+    <dl className="grid gap-1 text-xs @lg:grid-cols-2">{parts.map(([title,value,color]) =>
       <div key={title} className="flex items-center gap-2">
         <dt><i aria-hidden className={"mr-1 inline-block size-2 rounded-sm " + color}/>{title}</dt>
         <dd className="ml-auto tabular-nums">{exact(value)}</dd>
@@ -84,7 +85,7 @@ function Balance({row}: {row:ReturnType<typeof actorBalances>[number]}) {
   </div>;
 }
 
-export function ActorsPanel({ledger,onLedgerChange,onPropose}: Props) {
+export function ActorsPanel({ledger,locked,onLedgerChange,onPropose}: Props) {
   const [query,setQuery] = useState("");
   const [filter,setFilter] = useState<Partial<Record<keyof typeof filters,string>>>({});
   const [bucket,setBucket] = useState("agua");
@@ -98,23 +99,24 @@ export function ActorsPanel({ledger,onLedgerChange,onPropose}: Props) {
       (!filter.place || filter.place === "Sin ubicación") && (!filter.period || filter.period === "Sin periodo");
     return rows.some(a => (!filter.place || (filter.place === "Quibdó" && a.executionCode === "27001")) &&
       (!filter.period || (filter.period === "Octubre 2026" && a.start <= water.end && a.end >= water.start) ||
-        (filter.period === "Noviembre 2026" && a.start <= "2026-11-30" && a.end >= "2026-11-01")) &&
+        (filter.period === "Noviembre 2026" && a.start <= "2026-11-30" && a.end >= "2026-11-01") ||
+        (filter.period === "Diciembre 2026" && a.start <= "2026-12-31" && a.end >= "2026-12-01")) &&
       (!filter.bucket || place(a.needId) === filter.bucket) && (!filter.status || states[a.status] === filter.status));
   });
-  const locked = ledger.allocations.some(a => a.id === "A1") || ledger.pending.some(a => a.id === "A1");
   const byBucket = (need:string) => activities.filter(a => a.needId === need && a.executionCode === water.executionCode &&
     a.start >= water.start && a.end <= water.end);
   const display = byBucket(bucket);
   const propose = (actor:string) => onPropose({actor,bucket,activity:demoProposal(ledger,actor,bucket)});
-  return <section id="actores" aria-label="Actores de la simulación" className="min-w-0 space-y-4 text-sm">
+  return <section id="actores" aria-label="Actores de la simulación" className="@container min-w-0 space-y-3 text-sm [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-baseline justify-between gap-1">
       <h3 className="font-medium">Actores de prueba · {ledger.actors.length}</h3>
       <span className="tabular-nums">{exact(committed(ledger))} comprometidos</span>
     </div>
-    <p className="text-xs text-muted-foreground">Simulación de Chocó. Aportes públicos de registro obligatorio en el ejercicio; participación voluntaria de los demás. No son contratos SECOP.</p>
+    <p className="text-xs text-muted-foreground">Registro público obligatorio y aporte privado voluntario en esta simulación. Sin datos de SECOP.</p>
     <Register ledger={ledger} onLedgerChange={onLedgerChange}/>
-    <div className="rounded-xl bg-muted p-3">
-      <h4 className="font-medium">Entregas simuladas · 1–31 oct. 2026</h4>
+    <details className="rounded-lg bg-muted px-3">
+      <summary className="py-3 font-medium">Entregas simuladas · {place(bucket)} · oct. 2026</summary>
+      <div className="pb-3">
       <table className="my-2 w-full table-fixed text-left text-xs">
         <caption className="sr-only">Entregas por municipio y necesidad, para todos los actores</caption>
         <thead><tr><th scope="col">Municipio</th>{ledger.buckets.map(({id}) =>
@@ -138,18 +140,19 @@ export function ActorsPanel({ledger,onLedgerChange,onPropose}: Props) {
           number(a.quantity) + " " + a.unit} · {a.source}</li>;
       })}</ul>
       {!display.length && <p className="text-xs">No hay actividad documentada en este rubro.</p>}
-    </div>
+      </div>
+    </details>
     <div className="flex flex-wrap items-center gap-2">
       <Input aria-label="Buscar actor" placeholder="Buscar actor" value={query} onChange={e => setQuery(e.target.value)}
-        className="h-10 min-w-32 flex-1"/>
-      <Button type="button" variant="ghost" aria-label="Limpiar filtros de actores" onClick={() => {setQuery("");setFilter({});}}>Limpiar</Button>
+        type="search" className="h-10 min-w-32 flex-1"/>
+      <Button type="button" variant="ghost" disabled={!query && !Object.values(filter).some(Boolean)} aria-label="Limpiar filtros de actores" onClick={() => {setQuery("");setFilter({});}}>Limpiar</Button>
     </div>
     <details>
       <summary className="cursor-pointer font-medium">Filtrar actores · {visible.length} de {ledger.actors.length}</summary>
-      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+      <div className="mt-2 grid grid-cols-2 gap-2 @lg:grid-cols-3">
         {(Object.keys(filters) as (keyof typeof filters)[]).map(field => {
           const [title,...options] = filters[field];
-          return <label key={field} className="text-xs">{title}<select className={selector} value={filter[field] ?? ""}
+          return <label key={field} className="min-w-0 text-xs">{title}<select className={selector} value={filter[field] ?? ""}
             onChange={e => setFilter({...filter,[field]:e.target.value})}>
             <option value="">Todos</option>{options.map(v => <option key={v}>{v}</option>)}
           </select></label>;

@@ -1,6 +1,7 @@
 "use client";
 
-import { Ban, CheckCircle2, Download, Printer, RotateCcw } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronDown, Ban, CheckCircle2, Download, Printer, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { balances, committed, type Ledger } from "@/lib/ledger";
 import { publicHistory } from "@/lib/passport";
@@ -29,13 +30,32 @@ function Trail({ledger}:{ledger:Ledger}) {
 }
 
 export function Budget({ledger,selected,bucket,reset}:{ledger:Ledger;selected:string;bucket:string;reset:()=>void}) {
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
   const rows = balances(ledger);
+  const active = rows.find(row => row.id === bucket);
   const last = ledger.audit.at(-1);
   const progress = purchaseProgress(ledger,selected);
   const Icon = last?.ok ? CheckCircle2 : Ban;
   const outcome = progress.status;
   return <>
-    <aside className="min-w-0 rounded-xl bg-muted p-3 text-xs md:max-h-full md:overflow-auto md:p-5 print:hidden">
+    <aside aria-label="Presupuesto y seguimiento" className="min-w-0 max-h-[36dvh] overflow-y-auto overscroll-contain rounded-xl bg-muted p-2.5 text-xs md:max-h-full md:p-4 print:hidden">
+      <button type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={()=>setExpanded(!expanded)}
+        className="flex w-full items-center justify-between gap-2 text-left md:hidden">
+        <span className="min-w-0">
+          <span className="block font-semibold capitalize">{bucket} · {active ? cop(active.available) + " disponibles" : "Sin saldo informado"}</span>
+          <span className="text-soft">{outcome}</span>
+        </span>
+        <span className="inline-flex items-center gap-1 text-primary">Presupuesto<ChevronDown className={"size-4 " + (expanded ? "rotate-180" : "")} aria-hidden/></span>
+      </button>
+      <div className="md:mt-0">
+        {rows.filter(r=>r.excess>0).map(r=><p key={r.id} className="font-semibold text-destructive">Rubro congelado: {r.id} excede el tope por ${number(r.excess)}.</p>)}
+        <div role="status" className="break-words [overflow-wrap:anywhere]">
+          {last && <p className={"border-b border-foreground/15 pb-2 pt-1 md:mb-3 md:pt-0 " + (last.ok ? "text-primary" : "text-destructive")}><Icon className="mr-1 inline size-4" aria-hidden/>
+            <strong>{last.ok?"Registrado":"Bloqueado"}:</strong> {last.reason}</p>}
+        </div>
+      </div>
+      <div id={detailsId} className={expanded ? "pt-3 md:pt-0" : "max-md:hidden"}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-sm font-semibold">Presupuesto de la emergencia</h3>
         <span className="text-xs text-soft">COP</span>
@@ -52,25 +72,23 @@ export function Budget({ledger,selected,bucket,reset}:{ledger:Ledger;selected:st
           <div className="mt-2 flex flex-wrap justify-between gap-1 text-soft"><span>Facturado {cop(progress.invoiced)}</span><span>Recibido {cop(progress.received)}</span></div>
         </>}
       </div>
-      <table className="mt-2 w-full text-right tabular-nums">
+      <table className="mt-3 w-full text-right tabular-nums">
+        <caption className="sr-only">Topes por rubro, reservas y saldos disponibles en pesos</caption>
         <thead className="text-soft"><tr><th className="text-left">Rubro</th><th>Tope</th><th>Reserva</th><th>Saldo</th></tr></thead>
-        <tbody>{rows.map((r,i)=><tr key={r.id} className={r.id===bucket ? "font-bold text-primary" : "text-soft max-md:hidden"}>
+        <tbody>{rows.map((r,i)=><tr key={r.id} className={r.id===bucket ? "font-bold text-primary" : "text-soft"}>
           <th scope="row" className="py-1.5 text-left font-medium capitalize">{r.id} {ledger.buckets[i].bps/100}%</th>
           <td>{cop(r.limit)}</td><td>{cop(r.allocated)}</td><td>{cop(r.available)}</td>
         </tr>)}</tbody>
       </table>
-      {rows.filter(r=>r.excess>0).map(r=><p key={r.id} className="font-semibold text-destructive">Rubro congelado: {r.id} excede el tope por ${number(r.excess)}.</p>)}
-      <div role="status" className="mt-1 border-t border-foreground/15 py-2 md:mt-3 md:text-sm">
-        {last ? <p className={last.ok?"text-primary":"text-destructive"}><Icon className="mr-1 inline size-4" aria-hidden/>
-          <strong>{last.ok?"Registrado":"Bloqueado"}:</strong> {last.reason}</p> : "Sin movimientos. El saldo se recalcula al cambiar los aportes."}
-      </div>
-      <details><summary className="py-1 font-medium">Historial de la sesión ({ledger.audit.length})</summary>
-        <div className="max-h-40 overflow-auto" tabIndex={0}><Trail ledger={ledger}/></div>
+
+      <details className="mt-2 border-t border-foreground/15"><summary className="py-3 font-medium">Historial de la sesión ({ledger.audit.length})</summary>
+        <div className="max-h-40 overflow-auto [overflow-wrap:anywhere]" tabIndex={0}>{last ? <Trail ledger={ledger}/> : "No hay movimientos."}</div>
       </details>
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className="mt-1 flex flex-wrap gap-1">
         <Button variant="outline" size="sm" aria-label="Descargar historial JSON" onClick={()=>download(ledger)}><Download/>JSON</Button>
         <Button variant="outline" size="sm" onClick={()=>window.print()}><Printer/>Imprimir</Button>
         <Button variant="ghost" size="sm" onClick={reset}><RotateCcw/>Reiniciar</Button>
+      </div>
       </div>
     </aside>
     <section className="hidden print:block">

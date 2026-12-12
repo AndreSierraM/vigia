@@ -37,3 +37,15 @@ export function toGeoJSON(geo: Geometry) {
     })),
   };
 }
+
+// Only a WebGL client needs decoded polygons. Back/forward can revisit the same
+// immutable file; allow it to be collected when the viewer drops the geometry.
+const decoded = new WeakMap<Geometry, ReturnType<typeof toGeoJSON>>();
+export function webglSource(geo: Geometry) {
+  let source = decoded.get(geo);
+  if (!source) {
+    source = toGeoJSON(geo);
+    decoded.set(geo, source);
+  }
+  return source;
+}

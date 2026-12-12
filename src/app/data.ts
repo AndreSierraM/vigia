@@ -1,4 +1,4 @@
-import { cachedAggregate, validateAggregateFilters, type Cached } from "@/lib/aggregate-cache";
+import { cachedAggregate, validateAggregateFilters, type AggregatePolicy, type Cached } from "@/lib/aggregate-cache";
 import { publicId } from "@/lib/explorer";
 import { publicTerm } from "@/lib/search-terms";
 import { publicInputError, cleaned } from "@/lib/public-input";
@@ -31,12 +31,12 @@ export function preparedFilters(params: URLSearchParams) {
   return filters;
 }
 
-export function loadStats(filters: Filters) {
+export function loadStats(filters: Filters, policy?: AggregatePolicy) {
   const source = dataSource();
   return cachedAggregate(source,filters,async () => {
     const raw = await (source === "croma-public" ? publicStats(filters) : stats(filters));
     return aggregateSafe(raw);
-  });
+  },policy);
 }
 
 export function sourceMetadata(data: Stats & Partial<Pick<Cached,"cache">>) {

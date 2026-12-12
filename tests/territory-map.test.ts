@@ -1,4 +1,4 @@
-import { mapBounds, toGeoJSON } from "../src/lib/map-geojson";
+import { mapBounds, toGeoJSON, webglSource } from "../src/lib/map-geojson";
 import bounds from "../src/lib/map-index.json";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -81,4 +81,17 @@ test("La fuente de MapLibre conserva los 1.155 códigos, anillos cerrados y exte
     }
   }
   assert.equal(seen.size,1155);
+});
+
+test("Reabrir el mapa reutiliza los polígonos pero no valores de filtros anteriores", () => {
+  const first = webglSource(choco);
+  const before = mapValues(choco.features,[example],summary,"27","27");
+  const filtered = mapValues(choco.features,[{...example,amount:50}],summary,"27","27");
+  assert.equal(before.get("27001")?.amount,2000);
+  assert.equal(filtered.get("27001")?.amount,50);
+  assert.equal(webglSource(choco),first);
+  const other = geometry("05");
+  assert.ok(!webglSource(other).features.some(f => f.properties.code === "27001"));
+  assert.equal(mapValues(other.features,[example],summary,"05","27").size,0);
+  assert.ok(first.features.every(f => !("amount" in f.properties)));
 });

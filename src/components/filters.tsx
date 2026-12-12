@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Hash, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { Suspense, use, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Facet } from "@/components/facet";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -29,9 +29,10 @@ export function RecordLink({ filters, id }: { filters: Value; id: string }) {
 
 export function ResultsLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   const params = useSearchParams();
-  const target = params ? explorerHref(parseFilters(new URL(href, "https://local.invalid").searchParams),
-    new URLSearchParams(params)) + "#hallazgos" : href;
-  return <Link prefetch={false} href={target} className={className}>{children}</Link>;
+  const from = new URL(href, "https://local.invalid").searchParams;
+  const target = explorerHref(parseFilters(from), new URLSearchParams(params ?? from), from.get("id") ?? "");
+  const records = target + (target.includes("?") ? "&" : "?") + "panel=expedientes#hallazgos";
+  return <Link prefetch={false} href={records} className={className}>{children}</Link>;
 }
 
 function onLocationChange(update: () => void) {
@@ -60,10 +61,10 @@ export function ExplorerPanel({ anchor, active=false, children }: {
   </div>;
 }
 
-type Props = { publicSearch: boolean; value: Value; facets: Facets; id: string; demo: boolean };
+type Props = { publicSearch: boolean; value: Value; facets: Promise<Facets>; id: string; demo: boolean };
 type Apply = (v: Value, id?: string) => void;
 
-function MoreFilters({value,facets,apply}: Pick<Props,"value"|"facets"> & {apply:Apply}) {
+function MoreFilters({value,facets,apply}: Pick<Props,"value"> & {facets:Facets;apply:Apply}) {
   const [open,setOpen] = useState(false);
   const [draft,setDraft] = useState(value);
   return <Dialog open={open} onOpenChange={next=>{setOpen(next); if(next) setDraft(value);}}>
@@ -99,6 +100,16 @@ function MoreFilters({value,facets,apply}: Pick<Props,"value"|"facets"> & {apply
       </div>
     </DialogContent>
   </Dialog>;
+}
+
+function FacetControls({value,options,apply}: {value:Value;options:Promise<Facets>;apply:Apply}) {
+  const facets = use(options);
+  return <>
+      <div className="hidden lg:block"><Facet label="Municipio" all="Todos los municipios" searchable value={value.municipality}
+        options={facets.municipalities.map(item=>({...item,label:place(item.label)}))}
+        onChange={municipality=>apply({...value,municipality})}/></div>
+      <MoreFilters value={value} facets={facets} apply={apply}/>
+  </>;
 }
 
 function Toolbar({value,facets,publicSearch,id,demo,apply,pending}: Props & {apply:Apply;pending:boolean}) {
@@ -152,10 +163,12 @@ function Toolbar({value,facets,publicSearch,id,demo,apply,pending}: Props & {app
         <Toggle type="button" aria-label="Buscar por ID" pressed={byId} onPressedChange={next=>{setMode(next?"id":"q");setError("");}}
           variant="outline" className="h-10 bg-card aria-pressed:border-primary aria-pressed:bg-muted">ID</Toggle>
       </form>
-      <div className="hidden lg:block"><Facet label="Municipio" all="Todos los municipios" searchable value={value.municipality}
-        options={facets.municipalities.map(item=>({...item,label:place(item.label)}))}
-        onChange={municipality=>apply({...value,municipality})}/></div>
-      <MoreFilters value={value} facets={facets} apply={apply}/>
+      <Suspense fallback={<>
+        <Button type="button" disabled variant="outline" className="hidden h-10 w-52 lg:inline-flex">Municipios</Button>
+        <Button type="button" disabled variant="outline" className="h-10 px-3"><SlidersHorizontal aria-hidden/>Filtros</Button>
+      </>}>
+        <FacetControls value={value} options={facets} apply={apply}/>
+      </Suspense>
     </div>
     <p id="public-search" className="pt-1 text-xs leading-relaxed text-soft">{byId
       ? demo ? "ID de simulación. La consulta ampliada solo está disponible con base local." : "Código completo de SECOP. Solo se abren expedientes de la muestra actual."

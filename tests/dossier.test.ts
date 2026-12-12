@@ -109,3 +109,17 @@ test("el gráfico del expediente no usa simulaciones, otras compras ni totales g
     references:references.map(p=>({...p,source:"synthetic"})) }), /Mediana/);
   assert.doesNotMatch(view({ ...item, target:{ ...target, unitCents:0 } }), /Mediana/);
 });
+
+test("la cobertura precede a las señales; conserva texto, montos completos y retorno a la consulta", () => {
+  const object = "Suministro y entrega de insumos en puntos de atención. ".repeat(8) + "Anexo técnico del contrato.";
+  const detail = dossier({ id:FEATURED_CONTRACT_ID, provider:"", entity:"Entidad piloto",
+    object, kind:"Otra", is_emergency:false, sign_date:null, value:1234567890123, url:"" }, "2026-12-12");
+  const html = renderToStaticMarkup(createElement(DossierPanel, { detail, supplier:null,
+    exportHref:"/api/v1/passport", backHref:"/?municipio=QUIBDO#hallazgos", origin:"Prueba", consultedAt:"2026-12-12" }));
+  assert.ok(html.includes("Cobertura de evidencia") && html.indexOf("Cobertura de evidencia") < html.indexOf("Qué revisar primero"));
+  assert.ok(html.includes("Ver objeto completo") && html.includes(object));
+  assert.match(html, /\$1\.234\.567\.890\.123/);
+  assert.match(html, /href="\/\?municipio=QUIBDO&amp;panel=expedientes#hallazgos"/);
+  assert.doesNotMatch(html, /\$0<|Abrir SECOP/);
+  assert.match(html, /Sin dato» no equivale a cero/);
+});

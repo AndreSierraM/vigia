@@ -8,7 +8,6 @@ import { Supports, Limits, whole } from "./purchase-editor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useDemoSession } from "./demo-session";
-import { Budget } from "./passport-budget";
 import { balances, demoLedger, demoStep, transition, type Ledger } from "@/lib/ledger";
 import { actorLabel, demoProposal, type Activity } from "@/lib/coordination-core";
 import { propose, quote, coverage } from "@/lib/passport";
@@ -16,6 +15,9 @@ import { nextPurchaseSerial } from "@/lib/purchase-progress";
 import { cop, number } from "@/lib/format";
 import "./passport-print.css";
 
+const Budget = dynamic(() => import("./passport-budget").then(m => m.Budget), {
+  loading: () => <div className="min-h-14 rounded-xl bg-muted p-3 text-sm text-soft" role="status">Cargando presupuesto…</div>,
+});
 const ActorsPanel = dynamic(() => import("./actors-panel").then(m => m.ActorsPanel));
 const labels = ["Contexto","Propuesta","Reserva","Soportes","Decisión"];
 const field = "mt-1 block h-11 w-full min-w-0 rounded-lg border border-input bg-card px-2 font-normal";
@@ -130,7 +132,7 @@ export function Preventive({context}:{context?:string}) {
           {stage===0 && (directory ? <>
             <Button variant="outline" onClick={()=>go(0)}>Volver a la compra</Button>
             {locked && <p>La compra actual está registrada. Puedes consultar sus aportes sin modificar la reserva.</p>}
-            <ActorsPanel ledger={s} onLedgerChange={update} onPropose={p=>{if(!locked){choose(p.activity);go(1);}}}/>
+            <ActorsPanel locked={locked} ledger={s} onLedgerChange={update} onPropose={p=>{if(!locked){choose(p.activity);go(1);}}}/>
           </> : <>
             <p>Selecciona quién asume la compra y qué se necesita. Revisa el saldo y las entregas antes de reservar.</p>
             {context && <p className="text-xs text-soft">El expediente {context} es solo contexto, no se evalúa a su proveedor.</p>}
