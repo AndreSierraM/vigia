@@ -1,5 +1,5 @@
 import { resolveMunicipality } from "./canonical";
-import { supplierEvidence } from "./supplier";
+import { capturedInvestigation } from "./public-investigation-capture";
 import { dossier, validReference } from "@/app/data";
 import type { Stats } from "./queries";
 import type { MapRow } from "./map-values";
@@ -26,8 +26,8 @@ export async function mapEvidence(data: Stats, municipality: string, source: str
     if (typeof contract.id !== "string" || !validReference(contract.id) || seen.has(contract.id)) return null;
     seen.add(contract.id);
     // Same local public snapshot and weights as the passport. Never use the paid resolver here.
-    const profile = await supplierEvidence(contract.id).catch(() => null);
-    const report = dossier(contract, profile?.asOf ?? cut, profile?.sanctions).risk;
+    const evidence = source==="croma-public" && !process.env.VIGIA_DATA_CUT ? capturedInvestigation(contract.id) : null;
+    const report = dossier(contract,evidence?.asOf??cut,evidence?.supplier.sanctions,evidence).risk;
     applicable += report.applicable;
     evaluated += report.evaluated;
     if (report.evaluated > 0) withEvidence++;

@@ -1,0 +1,71 @@
+{
+  "asOf": "2026-12-12T15:29:35.395Z",
+  "source": "Croma · SECOP",
+  "records": [
+    {
+      "id": "secop_ii:CO1.PCCNTR.10236930",
+      "entityKey": "E1",
+      "entity": "ALCALDIA DE ISTMINA",
+      "providerKey": "P1",
+      "provider": "CONSTRUCCIONES E&V S.A.S",
+      "signDate": "2026-12-02",
+      "contracted": "130000000",
+      "invoiced": "0",
+      "paid": "0",
+      "additions": null,
+      "contracts": 44,
+      "firstContract": "2023-02-24",
+      "sanctions": 0,
+      "related": [
+        "secop_i:25-11-14535332-13647994",
+        "secop_ii:CO1.PCCNTR.9643414",
+        "secop_i:25-11-14307878-13630636",
+        "secop_i:25-11-14535600-13648047",
+        "secop_i:25-11-14430663-13630695"
+      ]
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9851042",
+      "entityKey": "E2",
+      "entity": "ALCALDIA MUNICIPIO DE QUIBDO",
+      "providerKey": "P2",
+      "provider": "INVERSIONES PACIFICO AZUL S.A.S.",
+      "signDate": "2026-08-26",
+      "contracted": "499999946",
+      "invoiced": "0",
+      "paid": "0",
+      "additions": null,
+      "contracts": 29,
+      "firstContract": "2006-12-20",
+      "sanctions": 0,
+      "related": [
+        "secop_i:10-11-308543-383185",
+        "secop_i:11-11-635139-930704",
+        "secop_i:07-2-71175-68213",
+        "secop_i:15-11-3872181-4060210"
+      ]
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10248403",
+      "entityKey": "E2",
+      "entity": "ALCALDIA MUNICIPIO DE QUIBDO",
+      "providerKey": "P3",
+      "provider": "EMPRESA DE DESARROLLO URBANO Y RURAL DEL MUNICIPIO DE BELLO",
+      "signDate": "2026-12-01",
+      "contracted": "8865756205",
+      "invoiced": "0",
+      "paid": "0",
+      "additions": null,
+      "contracts": 250,
+      "firstContract": "2021-05-18",
+      "sanctions": 0,
+      "related": [
+        "secop_ii:CO1.PCCNTR.4360801",
+        "secop_ii:CO1.PCCNTR.3952939",
+        "secop_ii:CO1.PCCNTR.4867892",
+        "secop_ii:CO1.PCCNTR.9983965",
+        "secop_ii:CO1.PCCNTR.5031244"
+      ]
+    }
+  ]
+}

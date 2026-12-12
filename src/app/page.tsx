@@ -4,6 +4,7 @@ import { mapEvidence } from "@/lib/map-coordination";
 import { TerritoryMap } from "@/components/territory-map";
 import { dossierContext, selectedContract } from "@/lib/dossier-context";
 import { DossierPanel } from "@/components/dossier-panel";
+import { contractNetwork } from "@/lib/contract-network-server";
 import { explorerHref, publicId } from "@/lib/explorer";
 import { publicCoverage } from "@/lib/territorial-coverage";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -202,7 +203,7 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
   const facets = request.then(result=>result?.facets ?? {municipalities:[],kinds:[]});
   const selected = id && data ? await selectedContract(id,data,filters).catch(()=>undefined) : undefined;
   const { supplier, investigation } = selected ? await dossierContext(selected.id,demo) : {supplier:null,investigation:null};
-  const detail = selected && meta && dossier(selected, supplier?.asOf ?? meta.consultedAt, supplier?.sanctions);
+  const detail = selected && meta && dossier(selected, investigation?.asOf ?? supplier?.asOf ?? meta.consultedAt, supplier?.sanctions,investigation);
   const base = explorerHref(filters,params);
   const nav = explorerHref(filters,params,id);
   const exportParams = new URLSearchParams(query);
@@ -224,7 +225,7 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
       <Preventive context={selected?.id}/>
     </header>
     {data && <SourceAlert data={data} origin={origin}/>}
-    {detail && meta && <DossierPanel detail={detail} origin={origin} supplier={supplier} investigation={investigation}
+    {detail && meta && <DossierPanel detail={detail} origin={origin} supplier={supplier} investigation={investigation} network={network}
       consultedAt={meta.consultedAt} backHref={base+"#hallazgos"} exportHref={"/api/v1/passport?"+exportParams.toString()}>
       <PrintButton/>
     </DossierPanel>}

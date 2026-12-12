@@ -7,6 +7,7 @@ import { publicStats } from "@/lib/public-croma";
 import { stats, type Stats, type Contract } from "@/lib/queries";
 import { classifyEmergency, emergencyLabels } from "@/lib/emergency";
 import { evaluateRisk } from "@/lib/risk";
+import { financialSignals, type FinancialEvidence } from "@/lib/financial-signals";
 import type { Filters } from "@/lib/filters";
 
 export const scope = "Referencia de contratación. No es un certificado, una orden de pago ni una declaración de irregularidad.";
@@ -114,10 +115,10 @@ export function publicStatsDto(data: Stats) {
     largest:safe.largest.map(publicContract) };
 }
 
-export function dossier(contract: Contract, at: string, sanctions?: number | null) {
+export function dossier(contract: Contract, at: string, sanctions?: number | null, financial?: FinancialEvidence|null) {
   const record = publicContract(contract);
   const emergency = classifyEmergency({ object: record.object, signDate:record.sign_date, legacySignal:record.is_emergency, source:record.url });
-  const risk = evaluateRisk({ asOf: at.slice(0,10), ...(record.kind === "Contratación directa" && {competitive:false}), ...(sanctions != null && {recordedSanctions:sanctions}) });
+  const risk = evaluateRisk({ asOf: at.slice(0,10), ...financialSignals(at,financial), ...(record.kind === "Contratación directa" && {competitive:false}), ...(sanctions != null && {recordedSanctions:sanctions}) });
   return { record, emergency:{...emergency,label:emergencyLabels[emergency.status]}, risk, scope,
     price:"Sin referencia unitaria: faltan cantidades, unidades o comparables homogéneos." };
 }

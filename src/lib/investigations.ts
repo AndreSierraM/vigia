@@ -1,6 +1,7 @@
 import { rows } from "./clickhouse";
 import { dataSource } from "./observatory";
-import { FEATURED_CONTRACT_ID, supplierEvidence, type SupplierEvidence } from "./supplier";
+import type { SupplierEvidence } from "./supplier";
+import { capturedInvestigation } from "./public-investigation-capture";
 
 export type InvestigationEvidence = {
   source: string; asOf: string; status: "complete" | "partial";
@@ -43,10 +44,5 @@ export async function investigationEvidence(recordId:string, asOf?:string): Prom
           firstContract:v.first_contract,sanctions:v.sanctions,coverage:"Corte histórico SECOP. No certifica antecedentes."}};
     } catch { return null; }
   }
-  if (recordId !== FEATURED_CONTRACT_ID || process.env.VIGIA_DATA_CUT) return null;
-  const supplier = await supplierEvidence(recordId);
-  if (!supplier.asOf || (asOf && asOf !== supplier.asOf)) return null;
-  // docs/RISK_METHODOLOGY.md: verified at this exact cut. Do not extrapolate zero.
-  return {source:supplier.source, asOf:supplier.asOf, status:"partial", contracted:null, invoiced:"0.00",
-    paid:"0.00", additions:null, processDate:null, awardDate:null, amendmentDate:null, supplier};
+  return process.env.VIGIA_DATA_CUT ? null : capturedInvestigation(recordId,asOf);
 }

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ContractGraph } from "./contract-graph";
+import type { ContractNetwork } from "@/lib/contract-network";
 import { ResultsLink } from "./filters";
 import type { dossier } from "@/app/data";
 import type { dossierContext } from "@/lib/dossier-context";
@@ -11,7 +13,7 @@ import { buttonVariants } from "./ui/button";
 type Investigation = Awaited<ReturnType<typeof dossierContext>>["investigation"];
 type Props = {
   detail: ReturnType<typeof dossier>; supplier: SupplierEvidence | null;
-  investigation?: Investigation; consultedAt: string; origin: string;
+  investigation?: Investigation; network?:ContractNetwork|null; consultedAt: string; origin: string;
   backHref: string; exportHref: string; children?: ReactNode;
   cohort?: Cohort;
   item?: { recordId: string; target: UnitPrice; references: readonly UnitPrice[] };
@@ -153,7 +155,7 @@ function PriceRange({ item, detail }: Pick<Props, "item" | "detail">) {
   </figure>;
 }
 
-export function DossierPanel({ detail, origin, supplier, investigation, consultedAt, backHref, exportHref, children, cohort, item }: Props) {
+export function DossierPanel({ detail, origin, supplier, investigation, consultedAt, backHref, exportHref, children, cohort, item, network }: Props) {
   const { record, risk, emergency } = detail;
   const hasContractSnapshot = pesos(investigation?.contracted) !== null;
   const amount = hasContractSnapshot ? investigation?.contracted : record.value;
