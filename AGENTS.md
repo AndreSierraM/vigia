@@ -32,6 +32,18 @@ Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–
 
 Lee [docs/FRONTEND.md](docs/FRONTEND.md) y [docs/PLATFORM.md](docs/PLATFORM.md). Mantén una experiencia cívica sencilla, sin ERP. No afirmar que la demo verifica documentos reales o persiste operaciones hasta implementar esas capacidades.
 
+## Stack UI obligatorio: shadcn/ui + Base UI + Tailwind CSS 4
+
+Reutilizar la configuración ya instalada: components.json estilo base-nova, RSC/TSX, @base-ui/react, cmdk, lucide-react, class-variance-authority y src/components/ui. No reinstalar shadcn, no migrar a Radix/MUI/Ant Design ni añadir un segundo sistema UI.
+
+- Inventariar Button, Dialog, Command, Popover, Input, InputGroup, Toggle y Textarea ya existentes. Reutilizarlos antes de crear wrappers. Añadir únicamente los componentes faltantes que resuelvan una necesidad concreta desde el registro oficial compatible con Base UI, revisando el diff: Sheet/Drawer, Select/Combobox, Tabs, Tooltip, Table, Skeleton, Alert, Badge, Progress y Separator según uso real. No instalar todos por defecto.
+- Mapa MapLibre aislado como client island y cargado bajo demanda; shadcn se usa para controles, filtros, búsqueda, leyenda, paneles y estados, no para sustituir el motor geoespacial. Mantener tabla accesible alternativa.
+- Unificar colores, tipografía, spacing, radios y estados mediante CSS variables semánticas en globals.css y utilidades Tailwind 4. Sustituir HEX repetidos y clases duplicadas en page.tsx, preventive.tsx y filters.tsx. Mantener estados de riesgo/validación/no datos con texto e iconos, contraste AA y foco visible. Usar Lucide existente, no otro paquete de iconos.
+- Mantener RSC para layout, agregados y evidencia; client components solo en mapa, búsqueda, filtros y acciones. No duplicar datos en stores globales ni añadir React Query/Zustand si URL/estado local/RSC bastan. Evitar hidratación de tablas grandes y serializar solo DTO necesarios. No introducir Recharts si los gráficos actuales SVG/CSS cumplen; evaluar librería solo si interacción requerida lo justifica.
+- Criterio de aceptación: sin dependencias UI duplicadas, sin componentes nuevos que repliquen primitivos existentes, navegación teclado y foco correcto en diálogos, diseño responsive, sin regresión funcional. Medir bundle por ruta, JS cliente y latencia antes/después; ejecutar lint/typecheck/build, pruebas de interacción de filtros y verificación. No declarar mejoras porcentuales sin medición.
+
+Referencias: https://ui.shadcn.com/docs/components · https://ui.shadcn.com/docs/installation/next · https://base-ui.com/react/overview/quick-start · https://tailwindcss.com/docs/theme.
+
 ## Cómo trabajar
 
 - KISS: mapa como entrada, expediente contextual y verificador con registro acumulado de demo. No forzar importación para consultar datos públicos. Reutiliza Next.js/React/TypeScript/Tailwind 4, componentes shadcn, Croma y ClickHouse. Nada de microservicios, Kubernetes, agentes autónomos, colas o CI nuevo salvo necesidad demostrada.
