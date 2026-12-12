@@ -66,6 +66,40 @@
         "secop_ii:CO1.PCCNTR.9983965",
         "secop_ii:CO1.PCCNTR.5031244"
       ]
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.10216115",
+      "entityKey": "E3",
+      "entity": "CORPORACION MIXTA PARA EL DESARROLLO INTEGRAL LA SOSTENIBILIDAD SOCIAL Y  AMBIENTAL DE LAS REGIONES",
+      "providerKey": null,
+      "provider": "CONSORCIO VIAS Y EQUIPOS LA VEGA 2027",
+      "signDate": "2026-11-25",
+      "contracted": "32433527828.00",
+      "invoiced": "0.00",
+      "paid": "0.00",
+      "additions": null,
+      "contracts": null,
+      "firstContract": null,
+      "sanctions": null,
+      "related": []
+    },
+    {
+      "id": "secop_ii:CO1.PCCNTR.9778454",
+      "entityKey": "E3",
+      "entity": "CORPORACION MIXTA PARA EL DESARROLLO INTEGRAL LA SOSTENIBILIDAD SOCIAL Y  AMBIENTAL DE LAS REGIONES",
+      "providerKey": "P4",
+      "provider": "GRUPO INDUSTRIAL G&P S.A.S",
+      "signDate": "2026-08-14",
+      "contracted": "8896857687.33",
+      "invoiced": "0.00",
+      "paid": "0.00",
+      "additions": null,
+      "contracts": 2,
+      "firstContract": "2025-06-24",
+      "sanctions": 0,
+      "related": [
+        "secop_ii:CO1.PCCNTR.8011609"
+      ]
     }
   ]
 }

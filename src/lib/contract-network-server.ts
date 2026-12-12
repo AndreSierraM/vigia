@@ -7,17 +7,18 @@ import { publicId } from "./explorer";
 function captureNetwork(root:string) {
   const current=publicCapture.records.find(r=>r.id===root);
   if(!current || process.env.VIGIA_DATA_CUT)return null;
-  const connected=publicCapture.records.filter(r=>r.entityKey===current.entityKey || r.providerKey===current.providerKey);
+  const connected=publicCapture.records.filter(r=>r.entityKey===current.entityKey || (current.providerKey!==null&&r.providerKey===current.providerKey));
   const nodes:NetworkNode[]=[],edges:NetworkEdge[]=[];
   for(const r of connected){
-    nodes.push({id:"entity:"+r.entityKey,kind:"entity",label:r.entity},{id:"provider:"+r.providerKey,kind:"provider",label:r.provider},
+    const providerId=r.providerKey?"provider:"+r.providerKey:"unresolved:"+r.id;
+    nodes.push({id:"entity:"+r.entityKey,kind:"entity",label:r.entity},{id:providerId,kind:"provider",label:r.provider+(r.providerKey?"":" (identidad no resuelta)")},
       {id:r.id,kind:"contract",label:r.id.split(":")[1],amount:r.contracted,date:r.signDate});
     edges.push({from:"entity:"+r.entityKey,to:r.id,kind:"contracts",evidence:"SECOP contract-record · "+r.id},
-      {from:r.id,to:"provider:"+r.providerKey,kind:"awarded",evidence:"SECOP contract-record · "+r.id});
+      {from:r.id,to:providerId,kind:"awarded",evidence:"SECOP contract-record · "+r.id});
     for(const id of r.related){
       if(!publicId(id)||connected.some(c=>c.id===id))continue;
       nodes.push({id,kind:"contract",label:id.split(":")[1]});
-      edges.push({from:id,to:"provider:"+r.providerKey,kind:"profile",evidence:"SECOP profile · otros contratos del proveedor del expediente "+r.id});
+      edges.push({from:id,to:providerId,kind:"profile",evidence:"SECOP profile · otros contratos del proveedor del expediente "+r.id});
     }
   }
   return makeNetwork(root,"Croma · SECOP · captura histórica",publicCapture.asOf,nodes,edges,
