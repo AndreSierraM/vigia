@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+ xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+ xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">
+  <cbc:ID>SIM-001</cbc:ID>
+  <cbc:UUID>a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1</cbc:UUID>
+  <cbc:IssueDate>2026-12-12</cbc:IssueDate>
+  <cbc:DocumentCurrencyCode>COP</cbc:DocumentCurrencyCode>
+  <cac:AccountingSupplierParty><cac:Party><cac:PartyTaxScheme>
+    <cbc:CompanyID>900000001</cbc:CompanyID>
+  </cac:PartyTaxScheme></cac:Party></cac:AccountingSupplierParty>
+  <cac:TaxTotal><cbc:TaxAmount currencyID="COP">0</cbc:TaxAmount></cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="COP">48000000</cbc:LineExtensionAmount>
+    <cbc:PayableAmount currencyID="COP">48000000</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:InvoiceLine>
+    <cbc:InvoicedQuantity unitCode="LTR">24000</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="COP">48000000</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Description>Agua potable de simulación</cbc:Description></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="COP">2000</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+</Invoice>

@@ -22,10 +22,13 @@ La API pública recibe los filtros, incluido el texto de búsqueda. No enviar da
 4. Para cargar desde Croma, usar `CROMA_API_KEY` **solo en el proceso privado de ingesta**. No ejecutar la ingesta durante la compilación de Next.js. Ejemplo de corte acotado:
 
 ```sh
-pnpm ingest --department "Chocó" --from 2026-08-10 --to 2026-12-12 --max-requests 40
+# Plan local: no llama a Croma ni escribe datos.
+pnpm ingest --department Chocó --from 2026-08-10 --to 2026-12-12
+# Solo con autorización y si la base de carga verificada es vigia:
+pnpm ingest --department Chocó --from 2026-08-10 --to 2026-12-12 --execute --confirm-db vigia --max-requests 40
 ```
 
-El límite corresponde a llamadas, no a dinero ni a créditos garantizados. Revisar ventanas omitidas y días incompletos, aunque el comando termine sin error. No mezclar distintas regiones ni simulaciones en la misma base del tablero. Guardar fecha de corte y conteos.
+El límite incluye DANE, SECOP, reintentos y reanudaciones de un mismo trabajo. No equivale a dinero ni a créditos garantizados. Exigir `state: complete` y conciliar los totales con el [catálogo y procedimiento de reanudación](DATA_CATALOG.md). No mezclar distintas regiones ni simulaciones en la misma base del tablero. Guardar fecha de corte y conteos.
 
 Con la identidad de **solo lectura**, ejecutar `pnpm db:smoke` y contrastar estas consultas con el resultado HTTP posterior:
 

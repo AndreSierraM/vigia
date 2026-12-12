@@ -1,134 +1,133 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { clickhouse, insert } from "../src/lib/clickhouse";
-import { censusByDepartment, ipmByDepartment, searchContracts, usage, type SecopContract } from "../src/lib/croma";
-import { loadEnv } from "../src/lib/env";
+import { clickhouse, insert, rows } from "../src/lib/clickhouse";
+import { bounded, BudgetStop, censusByDepartment, ipmByDepartment, searchContracts, usage,
+  type CensusMunicipality, type MunicipalIpm } from "../src/lib/croma";
+import { DAY, date, hash, ingestContracts, iso, ledger, reserve, validatePage } from "../src/lib/ingest-engine";
+import { loadEnv, required } from "../src/lib/env";
 import { departmentCode, key } from "../src/lib/territory";
 
 loadEnv();
 
-const DAY = 86_400_000;
-
 const { values: options } = parseArgs({
   options: {
-    department: { type: "string", default: "Chocó" },
-    code: { type: "string" },
-    from: { type: "string", default: "2026-08-10" },
-    to: { type: "string", default: new Date().toISOString().slice(0, 10) },
-    "max-requests": { type: "string", default: "40" },
+    department: { type: "string", default: "Chocó" }, code: { type: "string" },
+    from: { type: "string" }, to: { type: "string", default: iso(Date.now() - 5 * 3600000) },
+    "max-requests": { type: "string" }, "confirm-db": { type: "string" },
+    execute: { type: "boolean" }, refresh: { type: "boolean" },
   },
 });
 
-const budget = Number(options["max-requests"]);
-const skipped: string[] = [];
+const to = options.to;
+const from = options.from ?? iso(date(to) - 6 * DAY);
+const dept = options.department.trim();
+const code = options.code ?? departmentCode(dept);
+const budget = Number(options["max-requests"] ?? 0);
+if (!dept || !code || !/^\d{2}$/.test(code) || (departmentCode(dept) && departmentCode(dept) !== code))
+  throw Error("Departamento y código DANE de dos dígitos incompatibles.");
+if (date(from) > date(to) || date(to) - date(from) > 365 * DAY) throw Error("Use de 1 a 366 días.");
 
-function day(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
+async function run(territory: string) {
+  if (!options.execute) {
+    console.log({ mode: "plan", department: dept, code: territory, from, to, calls: 0,
+      next: "Para ejecutar, indique --execute --confirm-db NOMBRE --max-requests N. Consume créditos." });
+    return;
+  }
+  if (!Number.isSafeInteger(budget) || budget < 1 || budget > 100)
+    throw Error("Presupuesto explícito de 1 a 100 intentos por trabajo.");
+  const database = required("CLICKHOUSE_DATABASE");
+  const url = new URL(required("CLICKHOUSE_URL"));
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (database !== options["confirm-db"] || ["default", "system", "vigia_demo", "vigia_secop"].includes(database) ||
+    !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(database) || url.username || url.password || url.hash || url.search ||
+    url.pathname !== "/" || !(url.protocol === "https:" || (local && url.protocol === "http:")) ||
+    process.env.VERCEL) throw Error("El destino no está verificado o es de simulación.");
+  required("CLICKHOUSE_USER"); required("CLICKHOUSE_PASSWORD"); required("CROMA_API_KEY");
+  const [check] = await rows<{ db: string; bad: number }>(
+    "SELECT currentDatabase() AS db, (SELECT count() FROM contracts FINAL WHERE startsWith(id,'SIM-') " +
+    "OR entity_department != {dep:String}) + (SELECT count() FROM municipalities FINAL WHERE " +
+    "department_code != {code:String} OR startsWith(territory_code,'SIM-')) AS bad", { dep: dept, code: territory });
+  if (check.db !== database || Number(check.bad) !== 0)
+    throw Error("No se permite mezclar departamentos ni incluir datos sintéticos.");
 
-function contractRow(contract: SecopContract) {
-  return {
-    id: contract.id,
-    platform: contract.platform ?? "",
-    entity: contract.entity ?? "",
-    entity_nit: contract.entity_nit ?? "",
-    entity_level: contract.entity_level ?? "",
-    entity_department: contract.entity_department ?? "",
-    entity_city: contract.entity_city ?? "",
-    municipality_key: key(contract.entity_city),
-    provider: contract.provider ?? "",
-    provider_document: contract.provider_document ?? "",
-    object: contract.object ?? "",
-    contract_type: contract.contract_type ?? "",
-    modality: contract.modality ?? "",
-    modality_justification: contract.modality_justification ?? "",
-    status: contract.status ?? "",
-    value: contract.value ?? 0,
-    additions_value: contract.additions_value ?? 0,
-    sign_date: contract.sign_date,
-    start_date: contract.start_date,
-    end_date: contract.end_date,
-    duration_days: contract.duration_days,
-    url: contract.url ?? "",
+  const root = join(homedir(), ".config", "vigia", "ingest");
+  mkdirSync(root, { recursive: true, mode: 0o700 });
+  const destination = hash([url.origin, database, territory, dept]).slice(0, 24);
+  const file = join(root, destination + "-" + from + "-" + to + ".json");
+  const initial = {
+    ...ledger(from, to), from, to, dept, code: territory, destination, started: new Date().toISOString(),
+    checked: "", elapsedMs: 0, dane: false,
+    census: null as CensusMunicipality[] | null, ipm: null as MunicipalIpm[] | null,
   };
-}
-
-async function ingestWindow(from: Date, to: Date): Promise<number> {
-  const label = `${day(from)} a ${day(to)}`;
-  if (usage.requests >= budget) {
-    skipped.push(label);
-    return 0;
+  const state: typeof initial = !options.refresh && existsSync(file) ?
+    JSON.parse(readFileSync(file, "utf8")) : initial;
+  if (state.destination !== destination || state.from !== from || state.to !== to)
+    throw Error("Checkpoint incompatible.");
+  const savedBytes = state.bytes, savedTime = state.elapsedMs, start = Date.now();
+  function save() {
+    state.checked = new Date().toISOString();
+    state.bytes = savedBytes + usage.bytes;
+    state.elapsedMs = savedTime + Date.now() - start;
+    writeFileSync(file + ".tmp", JSON.stringify(state), { mode: 0o600 });
+    renameSync(file + ".tmp", file);
   }
-
-  const filters = { department: options.department, from_date: day(from), to_date: day(to) };
-  const first = await searchContracts({ ...filters, page: 1 });
-  const capped = !first.total_is_exact;
-
-  if (capped && to.getTime() - from.getTime() >= DAY) {
-    const middle = new Date(Math.floor((from.getTime() + to.getTime()) / 2 / DAY) * DAY);
-    const recent = await ingestWindow(new Date(middle.getTime() + DAY), to);
-    const older = await ingestWindow(from, middle);
-    return recent + older;
-  }
-
-  let loaded = first.results.length;
-  await insert("contracts", first.results.map(contractRow));
-
-  for (let page = 2; page <= first.total_pages; page += 1) {
-    if (usage.requests >= budget) {
-      skipped.push(`${label}, desde la página ${page}`);
-      break;
+  const charge = () => reserve(state, budget, save);
+  try {
+    state.state = "running"; save();
+    if (!state.dane) {
+      if (!state.census) {
+        const p = await bounded(() => censusByDepartment(territory), charge);
+        validatePage(p, 1, 500);
+        if (!p.total_is_exact || p.total !== p.count || !p.count) throw Error("Censo parcial.");
+        state.census = p.results; state.asOf.census = p.as_of ?? null; save();
+      }
+      if (!state.ipm) {
+        const p = await bounded(() => ipmByDepartment(territory), charge);
+        validatePage(p, 1, 500);
+        if (!p.total_is_exact || p.total !== p.count) throw Error("IPM parcial.");
+        state.ipm = p.results; state.asOf.ipm = p.as_of ?? null; save();
+      }
+      const poverty = new Map(state.ipm.map((v) => [v.territory_code, v]));
+      const municipalities = state.census.map((v) => {
+        const ipm = poverty.get(v.territory_code);
+        const counts = [v.population?.total, v.households, v.dwellings?.total, v.services?.no_water, v.services?.no_electricity];
+        if (!v.territory_code?.startsWith(territory) || v.department_code !== territory || !key(v.territory_name) ||
+          counts.some((n) => !Number.isSafeInteger(n) || n < 0) ||
+          [ipm?.ipm, ipm?.ipm_rural, v.latitude, v.longitude].some((n) => n != null && !Number.isFinite(n)))
+          throw Error("Cobertura municipal no verificable.");
+        return {
+          territory_code: v.territory_code, name: v.territory_name, municipality_key: key(v.territory_name),
+          department_code: territory, department: v.department_name,
+          latitude: v.latitude ?? "nan", longitude: v.longitude ?? "nan",
+          population: v.population.total, households: v.households, dwellings: v.dwellings.total,
+          dwellings_without_water: v.services.no_water, dwellings_without_electricity: v.services.no_electricity,
+          ipm: ipm?.ipm ?? null, ipm_rural: ipm?.ipm_rural ?? null,
+        };
+      });
+      await insert("municipalities", municipalities);
+      state.dane = true; state.census = null; state.ipm = null; save();
     }
-    const next = await searchContracts({ ...filters, page });
-    await insert("contracts", next.results.map(contractRow));
-    loaded += next.results.length;
+    await ingestContracts(state, dept, budget, (from_date, to_date, page) =>
+      searchContracts({ department: dept, from_date, to_date, page }),
+      (batch) => insert("contracts", batch), save);
+  } catch (err) {
+    state.state = err instanceof BudgetStop ? "partial" : "error";
+  } finally {
+    save();
+    console.log(JSON.stringify({
+      state: state.state, dept, from, to, dane: state.dane, asOf: state.asOf, checked: state.checked, windows: state.windows,
+      requests: state.requests, bytes: state.bytes, maxRequests: budget, allowanceRemaining: usage.creditsLeft,
+      costCOP: null, writes: state.writes, rejected: state.rejected, duplicates: state.duplicates,
+      rowsPerSecond: state.elapsedMs ? state.writes * 1000 / state.elapsedMs : null, checkpoint: file,
+    }, null, 2));
+    if (String(state.state) !== "complete") process.exitCode = 2;
   }
-
-  console.log(`${label}: ${loaded} contratos${capped ? " (el día pasa de 1.000, quedó incompleto)" : ""}`);
-  return loaded;
 }
-
-async function ingestMunicipalities(code: string): Promise<number> {
-  const [census, ipm] = await Promise.all([censusByDepartment(code), ipmByDepartment(code)]);
-  const poverty = new Map(ipm.results.map((row) => [row.territory_code, row]));
-
-  await insert(
-    "municipalities",
-    census.results.map((row) => ({
-      territory_code: row.territory_code,
-      name: row.territory_name,
-      municipality_key: key(row.territory_name),
-      department_code: row.department_code,
-      department: row.department_name,
-      latitude: row.latitude ?? 0,
-      longitude: row.longitude ?? 0,
-      population: row.population.total,
-      households: row.households,
-      dwellings: row.dwellings.total,
-      dwellings_without_water: row.services.no_water,
-      dwellings_without_electricity: row.services.no_electricity,
-      ipm: poverty.get(row.territory_code)?.ipm ?? null,
-      ipm_rural: poverty.get(row.territory_code)?.ipm_rural ?? null,
-    })),
-  );
-
-  return census.results.length;
-}
-
-const code = options.code ?? departmentCode(options.department);
-if (!code) throw new Error(`No conozco el código DANE de "${options.department}". Pásalo con --code, por ejemplo --code 27.`);
-
-const municipalities = await ingestMunicipalities(code);
-console.log(`${municipalities} municipios de ${options.department} con censo y pobreza multidimensional`);
-
-const contracts = await ingestWindow(new Date(options.from), new Date(options.to));
-
-console.log(`\n${contracts} contratos cargados en ClickHouse con ${usage.requests} llamadas a Croma`);
-if (usage.creditsLeft !== null) console.log(`Créditos de Croma restantes: ${usage.creditsLeft}`);
-if (skipped.length > 0) {
-  console.log(`\nSe acabó el presupuesto de ${budget} llamadas. Faltó:`);
-  for (const window of skipped) console.log(`  ${window}`);
-  console.log("Sube --max-requests o corre de nuevo con --from y --to sobre ese rango.");
-}
-
-await clickhouse().close();
+try { await run(code); }
+catch {
+  console.error("Ingesta no iniciada: compruebe credenciales, destino, tablas, presupuesto y checkpoint.");
+  process.exitCode = 1;
+} finally { await clickhouse().close(); }

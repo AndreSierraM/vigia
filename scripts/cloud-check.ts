@@ -46,21 +46,32 @@ async function main() {
       "AND name IN ('contracts', 'municipalities', 'secop_public_contracts')",
   );
   const counts: Partial<Record<Table, string>> = {};
+  const coverage: Partial<Record<Table, { synthetic: string; first?: string | null; last?: string | null }>> = {};
   for (const table of tables) {
     if (!inventory.some(({ name }) => name === table)) continue;
-    const [result] = await query<{ n: string }>(`SELECT toString(count()) AS n FROM ${table} FINAL`);
+    const extra = table === "contracts"
+      ? ", toString(countIf(startsWith(id,'SIM-'))) AS synthetic, min(sign_date) AS first, max(sign_date) AS last"
+      : table === "municipalities"
+        ? ", toString(countIf(startsWith(territory_code,'SIM-'))) AS synthetic" : "";
+    const [result] = await query<{ n: string; synthetic?: string; first?: string | null; last?: string | null }>(
+      `SELECT toString(count()) AS n${extra} FROM ${table} FINAL`);
     if (!result || !/^\d+$/.test(result.n)) throw new Error("Conteo inválido.");
     counts[table] = result.n;
+    if (extra) {
+      if (!result.synthetic || !/^\d+$/.test(result.synthetic)) throw new Error("Conteo inválido.");
+      coverage[table] = { synthetic: result.synthetic, first: result.first, last: result.last };
+    }
   }
 
   const complete = BigInt(counts.contracts ?? 0) > 0 && BigInt(counts.municipalities ?? 0) > 0;
   const stage = database === "vigia_secop" || (!complete && counts.secop_public_contracts !== undefined);
-  const status = database === "vigia_demo" ? "simulación"
+  const synthetic = database === "vigia_demo" || Object.values(coverage).some(c => c.synthetic !== "0");
+  const status = synthetic ? "simulación o mezcla con registros sintéticos"
     : stage ? "staging SECOP"
     : complete ? "tablas del tablero con datos; falta validar db:smoke y Preview"
     : "tablas del tablero ausentes, vacías o sin acceso";
-  console.log(JSON.stringify({ status, counts }, null, 2));
-  if (!complete || stage || database === "vigia_demo") process.exitCode = 2;
+  console.log(JSON.stringify({ status, counts, coverage }, null, 2));
+  if (!complete || stage || synthetic) process.exitCode = 2;
 }
 
 main().catch((error: unknown) => {
