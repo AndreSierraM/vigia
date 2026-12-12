@@ -16,17 +16,15 @@ Lee primero [README.md](README.md), [docs/HACKATHON.md](docs/HACKATHON.md), [doc
 
 Ganar el reto de gasto de emergencia con control previo mediante una demo corta, funcional y verificable: importación → extracción → validación de proveedor y cupo → asignación → conciliación de factura/recibido → autorización simulada o bloqueo. Impacto 30%, solución técnica 25%, innovación 20%, viabilidad 15%, pitch 10%. No hacer otro tablero sin acciones.
 
-## Decisión de producto vigente: automatización primero
+## Dirección vigente: potenciar el observatorio original
 
-Vigía es un auditor preventivo automático, no un sistema de administración paralelo. La única interfaz operativa principal es una bandeja de compras/documentos. El responsable financiero conecta una fuente o importa un archivo (CSV/Excel, cotización o factura); el sistema extrae campos, busca evidencia Croma, identifica al proveedor, aplica reglas de cupo y detecta duplicados. Devuelve tres estados: listo para revisión/aprobación, requiere revisión, bloqueado, con motivo y acción concreta. Los registros se crean a partir de datos importados, no por formularios repetidos. El recibido y la autorización institucional solo se confirman por evidencia y personas/sistemas autorizados.
+La entrada del producto es la página de Croma + ClickHouse. No se exige importar archivos, registrar actores ni configurar presupuesto para consultar los datos públicos. Se priorizan señales automáticas y referencias verificables a partir de los resultados ya disponibles. Una acción opcional permite simular el control previo con presupuesto, proveedores, facturas y recibidos sintéticos claramente separados del contrato SECOP seleccionado. La demo no bloquea giros reales ni valida DIAN/RUES. No añadir PostgreSQL, ERP, bandeja de documentos, mapas o módulos nuevos como prerrequisito de la experiencia pública.
 
-Configuración inicial una sola vez por emergencia: compromisos verificables por actor, rubros, topes, política de proveedores y responsables. Actualización automática por importación de compromisos, con historial y validación. Si falta un dato obligatorio, pedir únicamente el dato faltante; no asumirlo. El observatorio ciudadano se alimenta automáticamente de datos permitidos y agregados, sin exponer documentación privada.
-
-El control previo real requiere que la solicitud llegue a Vigía antes de la asignación/giro y que el sistema institucional respete el resultado; SECOP por sí solo no permite bloquear ni conocer pagos de otras entidades. Sin integración autorizada, demostrar una autorización simulada, no un bloqueo real del Estado. DIAN y RUES se simulan conforme al reto. No prometer automatización de fuentes sin acceso ni inventar resultados.
+La demostración de reglas por sí sola no completa el reto: el siguiente incremento debe conectar evidencia real del proveedor, comparables con unidades si están disponibles y un ciclo de registro/conciliación mínimo. El reto pide actores, topes, proveedor, asignación, factura y recibido; no confundir transparencia posterior con control previo. Mantener la configuración y el flujo sintético mínimos, con evidencias explícitas.
 
 ## Cómo trabajar
 
-- KISS: una bandeja, una acción de importar y una vista de resultado; configuración excepcional fuera del flujo cotidiano. Reutiliza Next.js/React/TypeScript/Tailwind 4, componentes shadcn, Croma y ClickHouse. Nada de microservicios, Kubernetes, agentes autónomos, colas o CI nuevo salvo necesidad demostrada.
+- KISS: una página de observatorio, señales automáticas y un laboratorio preventivo opcional. No forzar importación. Reutiliza Next.js/React/TypeScript/Tailwind 4, componentes shadcn, Croma y ClickHouse. Nada de microservicios, Kubernetes, agentes autónomos, colas o CI nuevo salvo necesidad demostrada.
 - Antes de editar, inspecciona los archivos existentes y los docs de la versión instalada de Next.js. No dupliques funciones, esquemas ni librerías. Preserva el tablero original y sus filtros.
 - Implementa primero una sección vertical que se pueda ejecutar de extremo a extremo. No cierres una tarea solo por crear componentes o escribir documentación.
 - UI en español, código en inglés. Diseño sobrio, claro, accesible, mobile-first; botones concretos, errores accionables, sin etiquetas decorativas, gradientes, KPI falsos ni formularios innecesarios.

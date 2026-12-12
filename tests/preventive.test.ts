@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { evaluate, type ReviewInput } from "../src/lib/preventive";
+const base: ReviewInput = { committed: 150000000, allocated: 48000000, capBps: 4000, requested: 12000000, providerVerified: true, invoice: 12000000, invoicedBefore: 0, duplicate: false, received: true };
+test("permite el límite exacto", () => { const r = evaluate(base); assert.equal(r.available, 12000000); assert.equal(r.canAuthorize, true); });
+test("bloquea exceso de un peso", () => assert.equal(evaluate({...base, requested: 12000001}).canAllocate, false));
+test("nuevo aporte recalcula cupo", () => assert.equal(evaluate({...base, committed: 175000000, requested: 15000000, invoice: 15000000}).canAuthorize, true));
+test("reducción congela rubro", () => { const r = evaluate({...base, committed: 100000000}); assert.equal(r.excess, 8000000); assert.equal(r.canAuthorize, false); });
+test("proveedor sin verificar bloquea asignación", () => assert.equal(evaluate({...base, providerVerified: false}).canAllocate, false));
+test("duplicado bloquea autorización pero no cambia cupo", () => { const r = evaluate({...base, duplicate: true}); assert.equal(r.canAllocate, true); assert.equal(r.canAuthorize, false); });
+test("sin recibido no se autoriza", () => assert.equal(evaluate({...base, received: false}).canAuthorize, false));
+test("facturación acumulada supera asignación", () => assert.equal(evaluate({...base, invoicedBefore: 1}).canAuthorize, false));
+test("rechaza montos inválidos", () => assert.throws(() => evaluate({...base, committed: -1})));
+test("redondea el tope sin flotantes", () => assert.equal(evaluate({...base, committed: 101, capBps: 3333}).limit, 33));

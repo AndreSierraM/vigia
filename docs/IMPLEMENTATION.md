@@ -6,17 +6,15 @@ Estado inicial: fork heredado; las tareas aquí son pendientes hasta que se comp
 
 Next.js/React/TypeScript/Tailwind existentes. Reusar componentes, cliente Croma y consultas ClickHouse. Motor puro de reglas financieras con una sola implementación compartida; interfaz fina. Prototipo local con estado controlado y datos sintéticos explícitos. Si se implementa persistencia, preferir PostgreSQL para operaciones transaccionales; ClickHouse solo analítica. No agregar servicios o dependencias antes de necesitarlos. Para operación real: autorización backend, aislamiento por emergencia/actor, transacciones y auditoría persistente son imprescindibles.
 
-## Flujo de automatización
+## Dirección vigente: potenciar el observatorio original
 
-## Decisión de producto vigente: automatización primero
+La entrada del producto es la página de Croma + ClickHouse. No se exige importar archivos, registrar actores ni configurar presupuesto para consultar los datos públicos. Se priorizan señales automáticas y referencias verificables a partir de los resultados ya disponibles. Una acción opcional permite simular el control previo con presupuesto, proveedores, facturas y recibidos sintéticos claramente separados del contrato SECOP seleccionado. La demo no bloquea giros reales ni valida DIAN/RUES. No añadir PostgreSQL, ERP, bandeja de documentos, mapas o módulos nuevos como prerrequisito de la experiencia pública.
 
-Vigía es un auditor preventivo automático, no un sistema de administración paralelo. La única interfaz operativa principal es una bandeja de compras/documentos. El responsable financiero conecta una fuente o importa un archivo (CSV/Excel, cotización o factura); el sistema extrae campos, busca evidencia Croma, identifica al proveedor, aplica reglas de cupo y detecta duplicados. Devuelve tres estados: listo para revisión/aprobación, requiere revisión, bloqueado, con motivo y acción concreta. Los registros se crean a partir de datos importados, no por formularios repetidos. El recibido y la autorización institucional solo se confirman por evidencia y personas/sistemas autorizados.
+La demostración de reglas por sí sola no completa el reto: el siguiente incremento debe conectar evidencia real del proveedor, comparables con unidades si están disponibles y un ciclo de registro/conciliación mínimo. El reto pide actores, topes, proveedor, asignación, factura y recibido; no confundir transparencia posterior con control previo. Mantener la configuración y el flujo sintético mínimos, con evidencias explícitas.
 
-Configuración inicial una sola vez por emergencia: compromisos verificables por actor, rubros, topes, política de proveedores y responsables. Actualización automática por importación de compromisos, con historial y validación. Si falta un dato obligatorio, pedir únicamente el dato faltante; no asumirlo. El observatorio ciudadano se alimenta automáticamente de datos permitidos y agregados, sin exponer documentación privada.
+## Incremento actual
 
-El control previo real requiere que la solicitud llegue a Vigía antes de la asignación/giro y que el sistema institucional respete el resultado; SECOP por sí solo no permite bloquear ni conocer pagos de otras entidades. Sin integración autorizada, demostrar una autorización simulada, no un bloqueo real del Estado. DIAN y RUES se simulan conforme al reto. No prometer automatización de fuentes sin acceso ni inventar resultados.
-
-Entrada inicial MVP: CSV de solicitudes/compromisos y un documento de factura o XML UBL. Reutilizar un mismo modelo normalizado para todos los canales. Extracción asistida por IA para PDF/imagen cuando haya servicio disponible; XML y CSV se procesan de forma determinística. Validar esquema y consistencia, detectar reimportaciones idempotentes, asociar emergencia/actor, resolver proveedor y rubro por evidencia, consultar referencias Croma solo si hacen falta, ejecutar reglas y mostrar resultado. Solo reservar cupo cuando la asignación se acepta; una cotización analizada no es una asignación. No procesar archivos ejecutables, ni enviar datos sensibles a servicios no autorizados. Guardar evidencia y distinguir error, falta de datos y bloqueo. No incorporar correo o ERP en el MVP hasta que el importador funcione.
+src/components/preventive.tsx deriva tres señales de Stats sin consultas adicionales y ofrece siete escenarios sintéticos. src/lib/preventive.ts evalúa cupo, proveedor y factura con importes enteros y puntos básicos. No persiste asignaciones, no compara precios unitarios y no realiza búsquedas Croma adicionales. Las pruebas del dominio están en tests/preventive.test.ts. Siguiente: evidencia contextual de Croma, duplicidad comprobada por registro y un ciclo mínimo de autorización.
 
 ## Invariantes
 
@@ -39,7 +37,7 @@ SECOP vía Croma: comparar UNSPSC, descripción, unidad, cantidad, vigencia y te
 | Orden | Entrega | Aceptación |
 |---:|---|---|
 | 1 | Motor puro + pruebas de reglas | Límite exacto, exceso, reducción, proveedor no validado, límite por actor, duplicado y soportes. |
-| 2 | Bandeja de importación + dictamen | Una importación crea solicitudes y muestra resultados automáticos; el usuario solo corrige excepciones o aprueba. Error conserva estado, saldo actualizado. |
+| 2 | Observatorio + control previo | Las señales usan Stats; la evaluación se abre bajo demanda. Implementar registro mínimo de operaciones antes de afirmar control completo. |
 | 3 | Evidencia documental y validación simulada | Archivo o dato extraído revisable; DIAN/RUES claramente simulados. |
 | 4 | Referencias Croma/SECOP y riesgo | Evidencia real enlazada, cobertura y limitaciones visibles; comparación homogénea o insuficiencia. |
 | 5 | Auditoría y coordinación | Historial verificable de cambios; actor/necesidad/municipio identificables. |

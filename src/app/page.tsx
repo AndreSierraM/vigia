@@ -4,6 +4,7 @@ import { Bars } from "@/components/bars";
 import { Figure } from "@/components/figure";
 import { Filters } from "@/components/filters";
 import { Municipalities } from "@/components/municipalities";
+import { Preventive } from "@/components/preventive";
 import { Repo } from "@/components/repo";
 import { Section } from "@/components/section";
 import { Setup } from "@/components/setup";
@@ -99,6 +100,8 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
             detail={`entidades con ${number(summary.providers)} contratistas`}
           />
         </div>
+
+        {!empty && <Preventive summary={summary} providers={providers} largest={largest} />}
 
         {empty ? (
           <p className="border-t border-line py-16 text-center text-soft mt-10">

@@ -15,11 +15,11 @@ Alcaldía piloto aporta $100.000.000 y ONG piloto $50.000.000. Total comprometid
 
 ## Guion
 
-0–10 s: una entidad recibe cotizaciones/facturas y hoy debe revisarlas manualmente.
-10–30 s: importar un archivo existente con varias compras; Vigía extrae y clasifica automáticamente, consulta evidencia disponible y marca una solicitud fuera de cupo.
-30–45 s: importar compromiso adicional; el cupo se recalcula y la solicitud se reevalúa. Mostrar que la reserva solo ocurre al aceptar la asignación.
-45–70 s: importar factura duplicada y factura sin recibido; ambas se bloquean con causa. Confirmar evidencia válida y autorizar simuladamente una operación correcta.
-70–90 s: mostrar cuadre actualizado y referencias Croma. Cierre: un único lugar para revisar excepciones, sin volver a digitar compras.
+0–15 s: abrir observatorio con datos reales y señalar contratos que merecen revisión.
+15–30 s: seleccionar referencia SECOP y explicar que no implica fraude ni es precio unitario.
+30–50 s: mostrar cupo, rechazo, nuevo aporte y congelación al disminuir recursos con escenarios sintéticos.
+50–70 s: mostrar bloqueo por proveedor pendiente, factura duplicada y falta de recibido. Estos son escenarios, no verificaciones reales.
+70–90 s: demostrar el flujo integrado de registro/conciliación solo si ya está implementado; en otro caso declarar el alcance del laboratorio. Cerrar con evidencia y límites.
 
 ## Antes de grabar
 

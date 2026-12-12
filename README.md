@@ -2,19 +2,13 @@
 
 **Cada peso, antes de girarlo.** Control preventivo del gasto de emergencia para instituciones públicas, ONG y cooperantes. Proyecto de código abierto para el GovTech Hackathon 2026 de Croma.
 
-> Estado actual: fork de la plantilla Croma + ClickHouse. La definición del producto y su alcance están documentados; el flujo transaccional, las integraciones y la demo de Vigía todavía deben implementarse y verificarse. No es un sistema autorizado de pagos.
+> Estado actual: fork de la plantilla Croma + ClickHouse. Observatorio heredado y laboratorio de reglas incorporado; la extracción IA, las integraciones y el flujo persistente siguen pendientes de implementación y verificación. No es un sistema autorizado de pagos.
 
-## Qué resolvemos
+## Dirección vigente: potenciar el observatorio original
 
-Una emergencia moviliza recursos dispersos. Vigía automatiza la revisión de compras y soportes antes de autorizar recursos. El responsable financiero importa un archivo o documento que ya existe y recibe un dictamen con evidencia, cupo disponible y motivo de cualquier bloqueo. No tiene que volver a registrar manualmente la compra en otra plataforma.
+La entrada del producto es la página de Croma + ClickHouse. No se exige importar archivos, registrar actores ni configurar presupuesto para consultar los datos públicos. Se priorizan señales automáticas y referencias verificables a partir de los resultados ya disponibles. Una acción opcional permite simular el control previo con presupuesto, proveedores, facturas y recibidos sintéticos claramente separados del contrato SECOP seleccionado. La demo no bloquea giros reales ni valida DIAN/RUES. No añadir PostgreSQL, ERP, bandeja de documentos, mapas o módulos nuevos como prerrequisito de la experiencia pública.
 
-## Decisión de producto vigente: automatización primero
-
-Vigía es un auditor preventivo automático, no un sistema de administración paralelo. La única interfaz operativa principal es una bandeja de compras/documentos. El responsable financiero conecta una fuente o importa un archivo (CSV/Excel, cotización o factura); el sistema extrae campos, busca evidencia Croma, identifica al proveedor, aplica reglas de cupo y detecta duplicados. Devuelve tres estados: listo para revisión/aprobación, requiere revisión, bloqueado, con motivo y acción concreta. Los registros se crean a partir de datos importados, no por formularios repetidos. El recibido y la autorización institucional solo se confirman por evidencia y personas/sistemas autorizados.
-
-Configuración inicial una sola vez por emergencia: compromisos verificables por actor, rubros, topes, política de proveedores y responsables. Actualización automática por importación de compromisos, con historial y validación. Si falta un dato obligatorio, pedir únicamente el dato faltante; no asumirlo. El observatorio ciudadano se alimenta automáticamente de datos permitidos y agregados, sin exponer documentación privada.
-
-El control previo real requiere que la solicitud llegue a Vigía antes de la asignación/giro y que el sistema institucional respete el resultado; SECOP por sí solo no permite bloquear ni conocer pagos de otras entidades. Sin integración autorizada, demostrar una autorización simulada, no un bloqueo real del Estado. DIAN y RUES se simulan conforme al reto. No prometer automatización de fuentes sin acceso ni inventar resultados.
+La demostración de reglas por sí sola no completa el reto: el siguiente incremento debe conectar evidencia real del proveedor, comparables con unidades si están disponibles y un ciclo de registro/conciliación mínimo. El reto pide actores, topes, proveedor, asignación, factura y recibido; no confundir transparencia posterior con control previo. Mantener la configuración y el flujo sintético mínimos, con evidencias explícitas.
 
 ## Hackathon
 
@@ -30,9 +24,9 @@ El control previo real requiere que la solicitud llegue a Vigía antes de la asi
 | Viabilidad | 15% | Complementar SECOP, operar de forma independiente y conservar auditoría. |
 | Pitch | 10% | Mostrar el ciclo completo en 60–90 segundos. |
 
-## Producto: una sola bandeja
+## Producto
 
-**Importar → analizar automáticamente → resolver excepciones o aprobar.** Presupuesto, proveedores, facturas y conciliación son capacidades internas del motor, no módulos que el usuario deba recorrer. El resumen presupuestal y la evidencia se muestran en contexto. El observatorio original sigue disponible como fuente de referencia.
+Observatorio automático en la página inicial y laboratorio de control previo opcional. Se reutilizan las consultas, filtros y componentes de Croma. Cuando no hay CLICKHOUSE_URL, la aplicación usa la API pública compartida de Croma (solo lectura, caché de una hora). Las señales se calculan sobre los resultados actuales sin consultas adicionales.
 
 ## Documentación
 
@@ -61,7 +55,7 @@ pnpm ingest --department "Chocó" --from 2026-08-10 --max-requests 40
 pnpm dev
 ```
 
-La aplicación original escucha en http://localhost:3020. La ruta de Vigía se añadirá sin eliminar el observatorio. No se requieren credenciales reales de DIAN o RUES para el prototipo.
+La aplicación original escucha en http://localhost:3020. El laboratorio se integra en el observatorio; las verificaciones operativas son simuladas. No se requieren credenciales reales de DIAN o RUES para el prototipo.
 
 ```bash
 pnpm typecheck
