@@ -69,3 +69,6 @@ Si falla antes de promover, mantener el dominio como está. Si falla después, u
 ### Comprobación privada de Cloud
 
 Con las cuatro variables en el entorno privado de lectura, ejecutar `pnpm exec tsx scripts/cloud-check.ts`. El comando solo acepta un endpoint HTTPS de ClickHouse Cloud y consulta el inventario visible de esta base y los conteos de las tres tablas de Vigía que encuentre, sin descargar contratos. Puede consumir cómputo: comprobar antes las condiciones de los créditos. Código 0 indica que ambas tablas del tablero tienen filas, no que producción ya esté conectada. Código 2 indica datos incompletos, simulación o etapa de preparación. Código 1 indica que no se pudo verificar el servicio. La tabla `secop_public_contracts` en `vigia_secop` sirve para preparación y no reemplaza a `contracts` y `municipalities`. No enviar credenciales por el chat.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.

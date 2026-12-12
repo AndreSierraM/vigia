@@ -111,3 +111,6 @@ Completar `kind: "human-reviewed"`, `reviewer` con código como RV-01 y `reviewe
 El programa comprueba formato, cobertura y huella, no la identidad del revisor ni la autenticidad
 del soporte. Contrastar desacuerdos con un segundo revisor y usar otro corte independiente antes
 de publicar resultados de generalización. Si el denominador es cero la métrica queda nula.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.

@@ -41,3 +41,5 @@ La compilación integrada con MapLibre 5.15.0, shadcn/Base UI y Tailwind CSS 4 p
 
 ## Auditoría posterior al atlas nacional
 Ver [ESTADO.md](ESTADO.md). Se corrigió elegibilidad financiera sin soportes, se acotó la caché del atlas y cargador DANE y se actualizaron regresiones. No se repitió build ni E2E integral: DNS del entorno impide clonar GitHub. No trasladar resultados históricos al HEAD nuevo.
+
+Validación focal de auditoría: módulo `financial-signals.ts` copiado con blob Git `ce276cbf1ba6fb79eae27f4fbfa84929c1d90442` comprobado; `tsc --noEmit --strict --target es2022` y 8 escenarios de aserciones Node 22 aprobados (0/0 sin soporte, totales no conciliados, 0/0 conciliado, exceso, ausencia, monto negativo, corte distinto, adiciones exactas). No equivale a ejecutar todos los tests del repo.

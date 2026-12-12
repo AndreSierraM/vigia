@@ -41,3 +41,6 @@ Cobertura documental = importe autorizado con todos los soportes / importe autor
 ## Bien público
 
 Licencia MIT, datos públicos agregados y sin login, evidencia enlazable, interoperabilidad, accesibilidad y despliegue institucional portable. Datos privados restringidos. El modelo de sostenibilidad posterior puede incluir infraestructura y soporte sin cobrar a ciudadanía por acceso público.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.

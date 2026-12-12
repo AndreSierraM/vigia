@@ -10,7 +10,7 @@
 - **Verificar compra.** Sesión voluntaria con datos de prueba, independiente del mapa y de los proveedores reales. Sus acciones no autorizan desembolsos ni consultan DIAN o RUES.
 - **Método.** Fuentes, cobertura, señales ponderadas con evidencia y limitaciones. Un dato ausente no equivale a bajo riesgo. El puntaje no atribuye fraude.
 
-Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–#10 control e IA, #11–#12 mapa/producto, #14–#18 requisitos transversales desde el inicio, #13 validación/release. [Épica #1](https://github.com/AndreSierraM/vigia/issues/1).
+Prioridades vigentes: #19 Cloud, #23/#24/#34 datos, #35/#39/#40 evidencia, #30/#32 motor, #31/#36–38/#41/#42 grafos, #13/#29 release. [Épica #1](https://github.com/AndreSierraM/vigia/issues/1).
 
 ## Hackathon
 

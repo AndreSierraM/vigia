@@ -15,3 +15,6 @@ Complementa [Producto](PRODUCT.md) y [Plataforma](PLATFORM.md). No modifica el d
 ## Qué se mide
 
 Tiempo para llegar de municipio a evidencia (3 acciones objetivo), tiempo de decisión con el mismo caso antes/después, proporción de autorizaciones con soportes, coincidencia de casos de frontera y duplicados, cobertura/fecha de fuentes y proporción revisada de alertas. Son **criterios de validación**, no ahorro ni impacto ya obtenido. Ver [Piloto y adopción](PILOT_ADOPTION.md).
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.

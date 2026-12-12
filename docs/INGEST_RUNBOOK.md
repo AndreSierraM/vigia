@@ -33,3 +33,6 @@ node --env-file="$READER" --import tsx scripts/smoke.ts
 
 - [ ] **Retirar escritura.** Al terminar o abortar, el propietario confirma revocación o caducidad del cargador, retira los secretos temporales y registra el saldo y vencimiento. Rotar credenciales ante exposición. El CLI no otorga ni revoca accesos.
 - [ ] **Preview y publicación, solo con autorización.** Seguir [VIGIA_CLOUD](VIGIA_CLOUD.md) con solo las cuatro variables del lector. Comparar HTTP 200 + fuente `clickhouse-direct` + cifras SQL y filtros (emergencia, municipio, búsqueda vacía). Verificar que no salgan datos personales. Conservar el despliegue anterior y la configuración pública de Croma para reversión. Sin evidencia del Preview y validación posterior de producción mantener #19 abierto.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.

@@ -44,3 +44,8 @@ Quedan por medir la caché realmente fría, el servicio remoto, el costo de cré
 
 ## Verificador de compra editable
 El flujo ya no se limita a botones demoStep: cantidad, precio, actor, rubro y proveedor alimentan el mismo ledger. El escenario 4W de agua calcula el saldo de necesidad, permite ajustar cantidad y cuenta reservas previas; el comparador usa únicamente tres referencias sintéticas, con límites de comparabilidad existentes. Las reservas tienen ID propio y la factura XML o introducida se concilia con la reserva seleccionada; recibido y autorización se registran por factura. Los aportes y topes se pueden modificar con el motor existente. La operación sigue aislada en memoria y no verifica DIAN/RUES reales. El expediente SECOP sigue siendo contexto, no se mezcla con el escenario. Persistencia y evidencia Croma real permanecen en #24/#28; no afirmar integración o build/deploy sin prueba.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.
+
+Atlas, expedientes y método son vistas separadas. El contexto DANE se carga por departamento con caché de cinco minutos, error y reintento; el grafo se abre bajo demanda. Ver [NECESIDADES.md](NECESIDADES.md).

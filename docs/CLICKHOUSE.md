@@ -61,3 +61,8 @@ La ingesta es independiente. Cada corte tiene una huella `batch` y se consulta p
 ## Datos reales propios
 
 Usa una base separada que exista y un cliente de mantenimiento para `pnpm db:setup` y `pnpm ingest`; la clave Croma solo se requiere durante la ingesta. Revisa presupuesto y cobertura antes de presentar cifras. El tablero requiere `contracts` y `municipalities` y un usuario de solo lectura. Para una instancia remota, usa HTTPS, variables de servidor y ninguna clave en `NEXT_PUBLIC_*`. La nube y sus créditos de prueba no son necesarios para el modo Docker. No se usan estos montos analíticos para autorizar giros.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.
+
+Censo/IPM: aplicar 001_canonical en base aislada, usar [NECESIDADES.md](NECESIDADES.md) y `vigia_loader` autorizado. No activar VIGIA_DANE antes de reconciliar las 63.954 filas previstas. No ejecutar el cargador en Vercel.

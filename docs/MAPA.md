@@ -50,3 +50,8 @@ El corte cubre exclusivamente la sede de la entidad en Chocó. La vista municipa
 ## Selección y comparación
 
 La selección permanece al mover el puntero. La URL conserva la capa, el código de la sede, la comparación y la vista. En el detalle se pueden contrastar dos municipios del mismo departamento, en la misma métrica y corte. No se calcula una diferencia si falta alguno de los valores ni se comparan coberturas de señales con denominadores distintos. Las zonas grises carecen de datos para la capa; no equivalen a cero. El ejercicio de coordinación está separado del mapa y solo se usa dentro del verificador.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.
+
+La capa DANE 2018 se sirve independientemente por `/api/v1/necesidades`, sin extender la cobertura SECOP. Ver [NECESIDADES.md](NECESIDADES.md).

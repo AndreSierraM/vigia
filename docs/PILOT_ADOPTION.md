@@ -40,3 +40,6 @@ Es un guion de aceptación. Si falta alguno de esos pasos, no decir que el video
 | Pitch 10% | Cronometrar 90 s y registrar pasos pasados, pendientes o simulados. |
 
 Medir mediana y p95 de tiempo de decisión contra el proceso manual con los mismos casos; cupo actualizado al cambiar compromisos; proporción de alertas revisadas y no concluyentes; cobertura real por corte y fuente. No afirmar ahorro de recursos sin validación observada. Bien público bajo licencia MIT para el código; licencias y atribución de datos por fuente. Croma, Vercel y ClickHouse tienen cuotas distintas. Mantener la referencia pública si no hay credencial de mínimo privilegio, no vincular una tarjeta solo para el prototipo y no presuponer créditos perpetuos. Soporte piloto: coordinación territorial como dueña de reglas, punto de datos responsable de cobertura/correcciones y mantenimiento técnico separado del autorizador.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.

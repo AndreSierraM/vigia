@@ -42,3 +42,8 @@ En <=3 acciones encontrar municipio y evidencia; en <=2 abrir verificación desd
 ## Trabajo pendiente
 
 Issues #14 especialización, #15 diseño, #16 4W, #17 metodología y revisión, #18 adopción. Los issues no son implementación. La interfaz actual aún no tiene mapa nacional ni flujo persistente, y no hay verificación de build/deploy en esta entrega.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.
+
+La evolución de grafos #31/#36/#37/#41/#42 complementa el atlas; no implica nueva base de grafos ni vínculo probado con recuperación.

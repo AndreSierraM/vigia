@@ -34,3 +34,6 @@ Una ejecución automatizada por tamaño, mismo proceso, escritorio primero. No c
 **Segundo recorrido opcional:** desde Contexto, «Cotizar por cajas» conserva la propuesta editable de diciembre. El escenario usa 180 cajas requeridas y 80 entregadas, no suma cajas a los litros del otro período. Ajustar a 100 y usar la mediana de $10.000. [Smoke con build local](../scripts/smoke-browser.mjs) cubre este camino distinto del piloto; exige el corte compatible, no se incluye en los tiempos anteriores.
 
 **Antes de cerrar #29:** hacer validación humana con tres tareas, comprobar accesibilidad completa, registrar vídeo, medir p50/p95 en frío y caliente sobre un entorno comparable, JS por ruta, cuotas y caché, y verificar aparte origen, esquema y permisos de ClickHouse (#19–21). No inferirlos de una prueba de interfaz local ni declarar calidad de producción a partir del número de tests.
+
+
+> Estado vigente y criterios de cierre: [ESTADO.md](ESTADO.md). Los resultados de pruebas anteriores corresponden a su corte histórico, no certifican cambios posteriores.
