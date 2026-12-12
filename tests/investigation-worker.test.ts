@@ -13,7 +13,7 @@ function fixture() {
   const history:Parameters<EvidenceStore["log"]>[0][]=[];
   const store:EvidenceStore = {
     async find(key,asOf,kind,after) {
-      return saved.find(v=>v.record_id===key && v.as_of===asOf && v.kind===kind && v.expires_ms>after) ?? null;
+      return saved.findLast(v=>v.record_id===key && v.as_of===asOf && v.kind===kind && v.expires_ms>after) ?? null;
     },
     async save(v) { saved.push({...v}); },
     async log(v) { history.push(v); },
@@ -50,14 +50,15 @@ test("la cuota y 429 detienen el lote sin sustituir una versión válida",async(
   assert.ok(different.results.every(v=>v.status==="failed"));
   assert.equal(JSON.stringify(saved),old);
 });
-test("perfil con corte incorrecto no actualiza evidencia",async()=>{
+test("perfil con corte incorrecto conserva evidencia financiera sin mezclar perfiles",async()=>{
   const {opts,saved}=fixture();
   const batch=await investigate({...opts,ids:[first], lookup:async (path,body)=>{
     const v=await opts.lookup(path,body);
     return path.includes("profile")?{...v,as_of:"2026-10-01T00:00:00Z"}:v;
   }});
   assert.equal(batch.results[0].status,"partial");
-  assert.equal(saved.length,0);
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].kind,"contract");assert.equal(saved[0].paid,"0");assert.equal(saved[0].sanctions,null);
 });
 test("cobertura parcial, monto nulo y cero observado no son equivalentes",()=>{
   const scope=coverageScope(new URLSearchParams())!;
@@ -80,4 +81,12 @@ test("la referencia pública no cruza contratos ni fechas y solo cubre Chocó",{
   const coverage=await publicCoverage();
   assert.equal(coverage.length,33);
   assert.deepEqual(coverage.filter(r=>r.count!==null).map(r=>[r.code,r.count]),[["27",1480]]);
+});
+
+test("contrato sin identidad de proveedor conserva montos y no inventa perfil",async()=>{
+  const {opts,saved}=fixture();
+  const result=await investigate({...opts,ids:[first],lookup:async(path,body)=>{
+    assert.ok(path.includes("contract-record"));return {as_of:cut,found:true,record_id:body.record_id,contract:{id:body.record_id,provider_document:null,value:"100.25",paid_value:0,invoiced_value:0}};
+  }});
+  assert.equal(result.results[0].status,"partial");assert.equal(result.calls,1);assert.equal(saved[0].contracted,"100.25");assert.equal(saved[0].contracts,null);assert.equal(saved[0].sanctions,null);
 });

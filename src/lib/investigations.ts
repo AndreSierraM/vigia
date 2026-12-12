@@ -40,8 +40,8 @@ export async function investigationEvidence(recordId:string, asOf?:string): Prom
       return {source:"Croma · SECOP",asOf:v.as_of,status:"partial",contracted:v.contracted,
         invoiced:v.invoiced, paid:v.paid, additions:v.additions, processDate:v.process_date,
         awardDate:v.award_date, amendmentDate:v.amendment_date,
-        supplier:{source:"Croma · SECOP",asOf:v.as_of,status:"snapshot",contracts:v.contracts,
-          firstContract:v.first_contract,sanctions:v.sanctions,coverage:"Corte histórico SECOP. No certifica antecedentes."}};
+        supplier:{source:"Croma · SECOP",asOf:v.as_of,status:v.contracts!==null&&v.sanctions!==null?"snapshot":"partial",contracts:v.contracts,
+          firstContract:v.first_contract,sanctions:v.sanctions,coverage:v.contracts!==null&&v.sanctions!==null?"Corte histórico SECOP. No certifica antecedentes.":"El contrato tiene evidencia propia, pero el perfil del proveedor está incompleto."}};
     } catch { return null; }
   }
   return process.env.VIGIA_DATA_CUT ? null : capturedInvestigation(recordId,asOf);

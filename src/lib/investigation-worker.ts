@@ -68,11 +68,12 @@ export async function investigate(options: {
       step:status==="queued"?1:status==="running"?2:3,calls:calls-before,available:available(),error_code:code,
     });
     let status:Status = "partial", reused=false, code="";
+    let partial:EvidenceRow|undefined;
     await log("queued");
     await log("running");
     try {
       const prior = await store.find(id,cut,"contract",now());
-      if (prior) {
+      if (prior && prior.contracts!==null && prior.sanctions!==null && !options.extended) {
         status = "complete";
         reused = true;
       } else {
@@ -80,6 +81,11 @@ export async function investigate(options: {
         const contract = response.contract as Record<string,unknown> | null;
         if (response.as_of !== cut || response.found !== true || response.record_id !== id || contract?.id !== id)
           throw Error("identity");
+        // Persist independently of supplier identity. Never erase previously verified fields at the same cut.
+        partial = { contracts:prior?.contracts??null,sanctions:prior?.sanctions??null,first_contract:prior?.first_contract??null,
+          as_of:cut,contracted:money(contract.value)??prior?.contracted??null,invoiced:money(contract.invoiced_value)??prior?.invoiced??null,
+          paid:money(contract.paid_value)??prior?.paid??null,additions:money(contract.additions_value)??prior?.additions??null,
+          process_date:prior?.process_date??null,award_date:prior?.award_date??null,amendment_date:prior?.amendment_date??null };
         let key = "", cached = false, failed: unknown;
         // Reuse the same ID/DV normalization and profile validation as the existing operator tool.
         const resolve = createSupplierResolver({ allowedIds:[id], maxCalls:2, lookup:async (path,params) => {
@@ -96,17 +102,14 @@ export async function investigate(options: {
         }});
         const profile = await resolve(id);
         if (failed) throw failed;
-        if (profile.status !== "observed" || profile.asOf !== cut || !key) {
-          code="profile_incomplete";
-        } else {
-          const fields:EvidenceRow = { contracts:profile.contracts, sanctions:profile.sanctions, first_contract:profile.firstContract,
-            as_of:cut,contracted:null,invoiced:null,paid:null,additions:null,process_date:null,award_date:null,amendment_date:null };
-          if (!cached) await persist("profile",key,fields);
-          fields.contracted = money(contract.value);
-          fields.invoiced = money(contract.invoiced_value);
-          fields.paid = money(contract.paid_value);
-          fields.additions = money(contract.additions_value);
-          if (options.extended) {
+        const profileComplete=profile.status==="observed" && profile.asOf===cut && !!key;
+        if (profileComplete) {
+          if (!cached) await persist("profile",key,{contracts:profile.contracts,sanctions:profile.sanctions,first_contract:profile.firstContract,
+            as_of:cut,contracted:null,invoiced:null,paid:null,additions:null,process_date:null,award_date:null,amendment_date:null});
+          partial={...partial,contracts:profile.contracts,sanctions:profile.sanctions,first_contract:profile.firstContract};
+        } else code="profile_incomplete";
+        const fields=partial;
+        if (options.extended) {
             const process = contract.process_id;
             if (typeof process === "string" && /^secop_ii:[\w.-]{1,110}$/.test(process)) {
               const data = await request("/co/secop/process-record/v1",{record_id:process});
@@ -123,13 +126,17 @@ export async function investigate(options: {
               mods.results.length===mods.total && mods.results.every(r=>r?.contract_id===id && safeDay(r.registered_date)))
               fields.amendment_date=mods.results.map(r=>safeDay(r.registered_date)).sort().at(-1) ?? null;
           }
-          await persist("contract",id,fields);
-          status = "complete";
-        }
+        await persist("contract",id,fields);
+        partial=undefined;
+        status=profileComplete?"complete":"partial";
       }
     } catch (e) {
       status = e instanceof BudgetStop ? "limited" : "failed";
       code = status==="limited" ? "quota_or_throttle" : "invalid_or_unavailable";
+      if(partial) {
+        try { await persist("contract",id,partial);if(status==="failed")status="partial"; }
+        catch {status="failed";code="storage_unavailable";}
+      }
     }
     await log(status,code);
     results.push({id,status,calls:calls-before,reused});
