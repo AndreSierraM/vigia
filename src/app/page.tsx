@@ -4,6 +4,7 @@ import { Bars } from "@/components/bars";
 import { Figure } from "@/components/figure";
 import { Filters } from "@/components/filters";
 import { Municipalities } from "@/components/municipalities";
+import { Repo } from "@/components/repo";
 import { Section } from "@/components/section";
 import { Setup } from "@/components/setup";
 import { Weeks } from "@/components/weeks";
@@ -41,6 +42,7 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
         <Image src="/croma.svg" alt="Croma" width={103} height={14} />
         <span className="text-faint">×</span>
         <Image src="/clickhouse.png" alt="ClickHouse" width={96} height={18} className="invert" />
+        <Repo />
       </header>
 
       <section className="pb-12 pt-8">
