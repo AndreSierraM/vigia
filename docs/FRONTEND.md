@@ -4,15 +4,19 @@ La consulta se abre sin cuenta ni documentos. **Mapa** muestra contratación por
 
 ## Cómo explorar
 
+Mapa, Expedientes y Método son vistas separadas: solo Mapa monta la cartografía y solo Expedientes muestra resultados o una ficha. Método explica el corte y las fuentes sin consultar Croma para renderizar. La navegación conserva el estado válido del mapa, pero descarta el ID al cambiar de vista. Los enlaces antiguos con `vista=expedientes`, `#hallazgos` y `#metodologia` conducen a su vista equivalente.
+
 - En escritorio, el mapa ocupa la zona principal; el panel contiguo muestra el territorio, la medida y sus acciones. En móvil, «Lista y detalle» abre un diálogo desde abajo. La tabla territorial sigue disponible en «Series semanales, modalidades y municipios».
-- La búsqueda pública muestra términos permitidos. Escribir no dispara peticiones. **Buscar** o Enter envían el término elegido. La consulta directa de base propia admite texto de objeto o entidad. No escribas nombres personales, direcciones ni documentos: la validación preventiva no identifica todos los datos privados.
+- La búsqueda pública sugiere términos permitidos, incluso cuando se escriben sin tilde. Escribir o usar las flechas no dispara peticiones; Enter o tocar la sugerencia aplica el tema en la vista actual. Escape cierra las sugerencias. La consulta directa de base propia admite texto de objeto o entidad. No escribas nombres personales, direcciones ni documentos: la validación preventiva no identifica todos los datos privados.
 - **ID** cambia a un campo para referencias canónicas, por ejemplo `secop_ii:CO1.PCCNTR.9851042`. No se envía el código como texto al origen. Se busca en la muestra filtrada; si la referencia no aparece, eso no prueba que el contrato no exista. Solo la base de prueba local puede localizar una referencia sintética fuera de esa muestra.
 - **Filtros** reúne municipio de Chocó, modalidad y mención de emergencia. Los cambios se aplican al confirmar. Puedes retirar cada selección o limpiar todas. No se simulan filtros por fecha, rubro, actor, rango de valor ni estado. La fuente compartida ofrece hasta 12 contratos de mayor valor, sin cursor; filtrar vuelve a consultar el agregado, no recorta esas doce filas.
-- La URL conserva `municipio`, `modalidad`, `emergencia`, `q`, `id`, `mapa`, `divipola`, `capa`, `comparar`, `encuadre` y `vista` cuando corresponden. Cambiar la sede por selector descarta el encuadre y las selecciones territoriales incompatibles, no la capa. Las respuestas públicas no reciben la cámara ni el identificador en los filtros enviados a Croma.
+- La URL conserva `panel` (vista), `municipio`, `modalidad`, `emergencia`, `q`, `id`, `mapa`, `divipola`, `capa`, `comparar`, `encuadre` y `vista` cuando corresponden. Cambiar la sede por selector descarta el encuadre y las selecciones territoriales incompatibles, no la capa. Las respuestas públicas no reciben la cámara ni el identificador en los filtros enviados a Croma.
 - El aviso de fuente distingue captura, consulta y fecha de firma. Una captura de contingencia se indica en pantalla. Si caduca y no responde el origen, hay un mensaje de error, no un resultado vacío. Consulta [límites y respaldo](AGGREGATE_CACHE.md).
 - La ficha pública es imprimible y tiene su propia descarga JSON. El historial de compra de prueba está separado. No se mezclan los datos del proveedor, una factura ni un veredicto con datos SECOP.
 
 ## Diseño y accesibilidad
+
+Los estados de carga se anuncian por vista sin inventar datos. El movimiento al bajar por una lista es progresivo: no requiere JavaScript, no altera el foco y se desactiva con movimiento reducido. El detalle del contrato se puede imprimir sin la navegación lateral.
 
 Se reutilizan shadcn/ui y Base UI: Button, Toggle, InputGroup, Dialog, Popover y Command. El mapa ofrece alternativa SVG y controles de teclado. El panel móvil y los filtros usan diálogo con cierre por Escape. Las señales se explican con texto; gris no significa cero. No se ha certificado conformidad WCAG. Ver [revisión visual](VISUAL_REVIEW.md) y [criterios de producto](PLATFORM.md).
 

@@ -95,5 +95,29 @@ summary { cursor:pointer; }
 
 @media (max-width: 640px) { input[type="search"] { font-size: 16px; } }
 @media print {
-  body:has(#expediente) main > :not(#expediente), button, nav, .no-print {display:none!important}
+  /* Keep the path to the dossier, without reserving a grid column for navigation. */
+  :is(main, main *):has(#expediente) { display:block; padding:0; }
+  :is(main, main *):has(#expediente) > :not(#expediente, :has(#expediente)),
+  button, nav, .no-print { display:none!important; }
+}
+
+/* The status stays still. Stop even on a slow connection; never animate print. */
+@keyframes workspace-wait {
+  50% { opacity: .65; }
+}
+@keyframes workspace-enter {
+  from { opacity: .85; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .workspace-placeholder { animation: workspace-wait 1.5s ease-in-out 3; }
+
+  /* Optional progressive enhancement: content is visible even before hydration. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 70%) {
+    .scroll-reveal:not(:focus-within, :target) {
+      animation: workspace-enter auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 70%;
+    }
+  }
 }

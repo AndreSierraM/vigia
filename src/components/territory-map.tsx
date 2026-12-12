@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ChevronRight, LocateFixed, ListFilter, Scan } from "lucide-react";
+import { ArrowRight, ChevronRight, LocateFixed, ListFilter, Scan, Layers3, Search, Map as AtlasIcon, ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { explorerHref, mapParams, publicId } from "@/lib/explorer";
 import { parseFilters } from "@/lib/filters";
 import { MapLibreView } from "./maplibre-view";
+import { contextFrame } from "@/lib/map-geojson";
+import "./territory.css";
 import { cop, number, place } from "@/lib/format";
 import { key } from "@/lib/territory";
 import type { MapEvidence } from "@/lib/map-coordination";
@@ -39,7 +41,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const [q, setQ] = useState("");
   const [sheet, setSheet] = useState(false);
   const [restore, setRestore] = useState(0);
-  const [loaded, setLoaded] = useState<{ layer: string; geo?: Geometry }>();
+  const [loaded, setLoaded] = useState<{ layer: string; geo?: Geometry; context?: Geometry }>();
   const [retry, setRetry] = useState(0);
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const [interactive, setInteractive] = useState(false);
@@ -72,19 +74,19 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   useEffect(() => {
     if (!needed) return;
     const abort = new AbortController();
-    async function load() {
-      const cached = files.get(layer);
+    async function load(code: string) {
+      const cached = files.get(code);
       if (cached) {
-        files.delete(layer);
-        files.set(layer,cached);
+        files.delete(code);
+        files.set(code,cached);
         return cached;
       }
-      const result = await fetch("/territorios/" + layer + ".json", { signal: abort.signal, priority: "high" });
+      const result = await fetch("/territorios/" + code + ".json", { signal: abort.signal, priority: code===layer ? "high" : "low" });
       if (!result.ok) throw new Error("Sin geometría");
       const geo = await result.json() as Geometry;
       if (!geo.features?.length || geo.box.length !== 4) throw new Error("Límites incompletos");
       if (abort.signal.aborted) return geo;
-      files.set(layer, geo);
+      files.set(code, geo);
       if (files.size > 3) {
         for (const code of files.keys()) {
           if (code !== "co") { files.delete(code); break; }
@@ -92,13 +94,16 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
       }
       return geo;
     }
-    load().then(geo => { if (!abort.signal.aborted) setLoaded({ layer, geo }); })
+    Promise.all([load(layer), layer !== "co" ? load("co").catch(()=>undefined) : undefined])
+      .then(([geo,context]) => { if (!abort.signal.aborted) setLoaded({ layer, geo, context }); })
       .catch(() => { if (!abort.signal.aborted) setLoaded({ layer }); });
     return () => abort.abort();
   }, [layer, needed, retry]);
 
   const geo = loaded?.layer === layer ? loaded.geo : undefined;
   const national = layer === "co";
+  const context = loaded?.layer===layer ? loaded.context : undefined;
+  const [scaleMap,dx,dy] = geo && context ? contextFrame(geo,context) : [1,0,0];
   const shapes = useMemo(() => new Map(geo?.features.map(s => [s.code,s])), [geo]);
   const procurement = useMemo(() => mapValues(geo?.features ?? [], rows, summary, layer, scope), [geo, rows, summary, layer, scope]);
   const data = useMemo(() => mapLayer(metric, geo?.features ?? [], procurement, signals),
@@ -127,7 +132,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const compared = shapes.get(params.get("comparar") ?? "");
   const comparedValues = selected && compared && compareTerritories(data, metric, selected.code, compared.code);
   const detail = hover && shapes.get(hover.code);
-  const current = files.get("co")?.features.find(s => s.code === layer);
+  const current = context?.features.find(s => s.code === layer);
   const title = current ? label(current) : layer === "27" ? "Chocó" : "Departamento " + layer;
   const sourceName = contextual ? "DANE · IPM" : sources[source as keyof typeof sources] ?? "SECOP";
   const period = contextual ? "Año no informado" :
@@ -137,6 +142,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   function update(fields: Record<string,string>, replace = false) {
     const search = new URLSearchParams(location.search);
     const url = new URL(explorerHref(parseFilters(search), search, publicId(search.get("id") ?? "") ? search.get("id")! : ""),location.origin);
+    if (search.get("panel") === "mapa") url.searchParams.set("panel","mapa");
     url.hash = location.hash;
     for (const [k, v] of Object.entries(fields)) {
       if (v) url.searchParams.set(k,v); else url.searchParams.delete(k);
@@ -170,6 +176,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
     u.searchParams.set("municipio", key(s.name));
     u.searchParams.set("divipola", s.code);
     u.searchParams.set("mapa", layer);
+    u.searchParams.set("panel","expedientes");
     for (const k of ["comparar","id","cursor"]) u.searchParams.delete(k);
     router.push(u.pathname+u.search+"#hallazgos");
   }
@@ -180,49 +187,54 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   const selectedCode = String(selected?.code ?? "");
   const compareOptions = useMemo(() => selectedCode && !national && !evidenceLayer
     ? places.filter(s => compareTerritories(data, metric, selectedCode, s.code)) : [], [selectedCode,national,evidenceLayer,places,data,metric]);
+  const records = new URLSearchParams(input);
+  const resultSearch = new URLSearchParams(explorerHref(parseFilters(records),records).split("?")[1] ?? "");
+  resultSearch.set("panel","expedientes");
   const panel = selected && <>
-    <div className="flex items-baseline justify-between gap-2">
-      <h3 className="text-xl font-semibold tracking-tight text-ink before:mr-2 before:inline-block before:h-4 before:w-1 before:rounded-sm before:bg-primary">{label(selected)}</h3>
-      <span className="shrink-0 font-mono text-xs text-soft">DANE {selected.code}</span>
+    <div className="flex items-center justify-between gap-2 text-xs text-soft">
+      <span className="inline-flex items-center gap-2"><i aria-hidden className="size-2.5 rounded-[2px] border border-ink" style={{background:mapColor(value?.[metric],max)}}/>{national?"Departamento":"Municipio"}</span>
+      <span className="font-mono tracking-wide">DANE {selected.code}</span>
     </div>
-    <div className="border-b border-line pb-3" aria-live="polite">
+    <div className="flex items-baseline justify-between gap-2">
+      <h3 key={selected.code} className="atlas-name text-2xl leading-tight font-semibold tracking-tight text-ink">{label(selected)}</h3>
+    </div>
+    <div className="space-y-1" aria-live="polite">
       <p className="text-sm text-soft">{metrics[metric]}</p>
-      <p className="my-1 break-words text-[clamp(1.15rem,1.68vw,1.55rem)] font-semibold tracking-tight text-ink tabular-nums">{fmt(value?.[metric], metric, true)}</p>
+      <p className="break-words text-[clamp(1.25rem,2vw,1.75rem)] leading-tight font-semibold tracking-tight text-primary tabular-nums">{fmt(value?.[metric], metric, true)}</p>
       {value?.[metric] == null ? <p className="text-sm text-soft">
         {evidenceLayer ? "Sin evidencia suficiente en los expedientes destacados." :
           contextual ? "Sin medición municipal en esta vista." : catalog?.state === "error" ? "Error de consulta. No hay cifra verificable." : "Sin datos para el territorio y los filtros actuales."}
       </p> : evidenceLayer && signals ? <p className="text-sm">
         Peso evaluado: {signals.evaluated} de {signals.applicable}. Evidencia en {signals.withEvidence} de {signals.sample} expedientes destacados. No es un puntaje de riesgo.
       </p> : contextual ? <p className="text-sm text-soft">Contexto de pobreza, no una medida de daños.</p>
-        : <p className="text-sm text-soft">{metric === "contracts" ? fmt(value.amount,"amount",true) : fmt(value.contracts,"contracts")+" contratos"} · Sede de la entidad</p>}
+        : <p className="text-sm text-soft">{metric === "contracts" ? fmt(value.amount,"amount",true) : fmt(value.contracts,"contracts")+(value.contracts===1?" contrato":" contratos")} · Sede de la entidad</p>}
     </div>
-    {comparedValues && compared && <div className="text-sm tabular-nums">
+    {comparedValues && compared && <div className="atlas-name border-l-2 border-[#335cb2] pl-3 text-sm tabular-nums">
       <p className="flex items-center justify-between gap-2"><strong className="text-[#335cb2]">{label(compared)}</strong>
         <span>{fmt(comparedValues.second,metric,true)}</span></p>
       <p className="mt-1 text-xs text-soft">{label(selected)} menos {label(compared)}: <strong>{metric === "ipm" ? decimal.format(comparedValues.difference)+" pp" : fmt(comparedValues.difference,metric,true)}</strong></p>
     </div>}
-    <div className="flex flex-wrap gap-2">
-      {national && <Button type="button" size="sm" onClick={() => {setSheet(false); choose(selected);}}>
+    <div className="flex flex-wrap items-center gap-2">
+      {national && <Button type="button" className="h-10 w-full justify-between px-4" onClick={() => {setSheet(false); choose(selected);}}>
         Ver {label(selected)} <ArrowRight aria-hidden/>
       </Button>}
       {evidenceLayer && !signals && source !== "clickhouse-demo" && <Link prefetch={false} className="text-sm font-semibold text-primary underline" onClick={() => setSheet(false)} href="/?emergencia=1&capa=signals&mapa=co#mapa">Consultar solo menciones de emergencia en Chocó</Link>}
-      {evidenceLayer && signals && value && <a className="text-sm font-semibold text-primary underline" onClick={() => setSheet(false)} href="#hallazgos">Revisar expedientes destacados</a>}
-      {!national && !!procurement.get(selected.code)?.contracts && <Button type="button" size="sm" className="h-auto min-h-9 max-w-full text-wrap" onClick={() => evidence(selected)}>
+      {evidenceLayer && signals && value && <Link prefetch={false} className="text-sm font-semibold text-primary underline" onClick={() => setSheet(false)} href={"/?"+resultSearch+"#hallazgos"}>Revisar expedientes destacados</Link>}
+      {!national && !!procurement.get(selected.code)?.contracts && <Button type="button" size="sm" className="h-auto min-h-10 w-full justify-between px-4 text-wrap" onClick={() => evidence(selected)}>
         Ver evidencia · {label(selected)} <ArrowRight aria-hidden/>
       </Button>}
     </div>
-    {compareOptions.length > 0 && <select aria-label="Comparar con otro municipio" className={control+" w-full"} value={comparedValues ? compared?.code : ""}
+    {compareOptions.length > 0 && <div className="relative"><ArrowLeftRight aria-hidden className="pointer-events-none absolute top-2.5 left-3 size-4 text-soft"/><select aria-label="Comparar con otro municipio" className={control+" w-full pl-9"} value={comparedValues ? compared?.code : ""}
       onChange={e => update({divipola:selected.code, comparar:e.target.value, mapa:layer})}>
       <option value="">Comparar con otro municipio</option>
       {compareOptions.map(s => <option key={s.code} value={s.code}>{label(s)}</option>)}
-    </select>}
-    <div className="text-xs leading-5 text-soft">
-      <p>{sourceName} · {period}</p>
-      <p>{count} de {shapes.size} {national ? "divisiones" : "territorios"} con datos · Piloto Chocó</p>
-    </div>
+    </select></div>}
   </>;
   const list = <>
-    <Input type="search" value={q} aria-label="Buscar territorio" placeholder={national ? "Departamento o código" : "Municipio o código"} onChange={e => setQ(e.target.value)} className="h-9"/>
+    <div className="flex justify-between gap-1 border-t border-line pt-3 text-xs text-soft">
+      <span className="font-medium text-ink">{national?"Departamentos y Bogotá":"Municipios"}</span><span>{count} de {shapes.size} con datos</span>
+    </div>
+    <div className="relative"><Search aria-hidden className="pointer-events-none absolute top-2.5 left-3 size-4 text-soft"/><Input type="search" value={q} aria-label="Buscar territorio" placeholder={national ? "Departamento o código" : "Municipio o código"} onChange={e => setQ(e.target.value)} className="h-9 pl-9"/></div>
     <div className="mt-1 max-h-40 overflow-y-auto overscroll-contain">
       {names.map(s => <Button key={s.code} type="button" variant="ghost" aria-pressed={s.code === selected?.code}
         onClick={() => choose(s)} className="flex h-auto min-h-9 w-full justify-between gap-2 rounded-sm px-2 py-1.5 text-left font-normal whitespace-normal aria-pressed:bg-muted">
@@ -233,24 +245,28 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
   </>;
 
   return <section id="mapa" ref={setContainer} aria-label="Mapa de contratación por sede" className="min-w-0 scroll-mt-2 text-ink">
-    <div className="overflow-hidden rounded-md border border-line bg-card">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line p-2 text-sm sm:px-3">
+    <div className="atlas overflow-hidden rounded-xl border border-line bg-card">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line p-2 text-sm sm:gap-4 sm:px-4 sm:py-2.5">
         <nav className="flex min-w-0 max-sm:max-w-40 items-center gap-1" aria-label="Niveles territoriales">
-          <Button type="button" variant="ghost" size="sm" onClick={() => navigate("co")}>Colombia</Button>
+          <Button type="button" variant="ghost" size="sm" className="px-1 text-primary" onClick={() => navigate("co")}><AtlasIcon aria-hidden/> Colombia</Button>
           {!national && <><ChevronRight className="size-4 text-soft" aria-hidden/><span className="truncate">{title}</span></>}
         </nav>
-        <select aria-label="Capa del mapa" className={control+" max-sm:w-28 max-sm:flex-1"} value={metric} onChange={e => switchMetric(e.target.value as Metric)}>
+        <div className="relative min-w-0 max-sm:w-28 max-sm:flex-1"><Layers3 aria-hidden className="pointer-events-none absolute top-[10px] left-3 size-4 text-primary"/><select aria-label="Capa del mapa" className={control+" w-full pl-9"} value={metric} onChange={e => switchMetric(e.target.value as Metric)}>
           <optgroup label="Contratación">{(["amount","contracts","emergency_amount"] as const).map(m=><option key={m} value={m}>{metrics[m]}</option>)}</optgroup>
           <option value="ipm">Necesidad · IPM</option>
           <option value="signals">Revisión · Cobertura de señales</option>
-        </select>
-        <span className="ml-auto hidden text-xs text-soft md:block">{sourceName} · {period}</span>
+        </select></div>
+        <span className="ml-auto hidden text-xs text-soft md:block"><strong className="font-medium text-ink">{sourceName}</strong> · {period}</span>
       </div>
       <div className="grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(320px,32%)]">
-        <div className="relative h-[clamp(280px,42svh,420px)] min-w-0 overflow-hidden bg-[#edf3f3] lg:h-[clamp(415px,54dvh,680px)]">
+        <div className="relative atlas-canvas atlas-frame min-w-0 overflow-hidden bg-[#e4eff1]">
           {geo ? <>
+          <div className="relative min-h-0 overflow-hidden">
             {!interactive && <svg className="h-full w-full" role="group" aria-label={national ? "Colombia, seleccione un departamento" : title + ": seleccione un municipio"}
               viewBox={view(zoom && selected ? selected.box : geo.box)} onMouseLeave={() => setHover(undefined)}>
+              {context && <g aria-hidden="true" pointerEvents="none" transform={"translate("+dx+" "+dy+") scale("+scaleMap+")"}>
+                {context.features.map(s=><path key={s.code} d={s.d} fill="#f6f6ee" stroke="#becbc4" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke"/>)}
+              </g>}
               {geo.features.map(s => {
                 const amount = data.get(s.code)?.[metric];
                 const active = s.code === selected?.code, other = comparedValues && s.code === compared?.code;
@@ -264,15 +280,15 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
               })}
             </svg>}
             <div className={interactive ? "absolute inset-0" : "invisible pointer-events-none absolute inset-0"}>
-              <MapLibreView key={layer} geo={geo} data={data} metric={metric} max={max}
+              <MapLibreView key={layer} geo={geo} context={context} data={data} metric={metric} max={max}
                 label={national ? "Colombia" : title} selected={selected?.code} compared={comparedValues ? compared?.code : undefined} hovered={hover?.code}
                 focus={zoom ? selected : undefined} restore={restore} camera={viewport}
                 onCamera={vista => update({vista,encuadre:""},true)} onHover={tooltip} onSelect={chooseByCode} onReady={setInteractive}/>
             </div>
-            <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
-              <Button variant="outline" size="sm" type="button" className="bg-card text-xs" onClick={() => { setRestore(r => r+1); update({vista:"", encuadre:""}); }}>
+            <div className="absolute top-3 left-3 flex items-center divide-x divide-line rounded-lg border border-line bg-card shadow-xs">
+              <Button variant="ghost" size="sm" type="button" className="h-9 text-xs" onClick={() => { setRestore(r => r+1); update({vista:"", encuadre:""}); }}>
                 <Scan aria-hidden/> Encuadrar</Button>
-              {!national && selected && <Button variant="outline" size="sm" type="button" className="bg-card text-xs"
+              {!national && selected && <Button variant="ghost" size="sm" type="button" className="h-9 text-xs"
                 onClick={() => update({divipola:selected.code,encuadre:zoom ? "" : "1",vista:""})}>
                 <LocateFixed aria-hidden/> {zoom ? "Ver departamento" : "Acercar"}</Button>}
             </div>
@@ -283,23 +299,26 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
               <p className="text-base font-semibold tracking-tight tabular-nums">{fmt(data.get(detail.code)?.[metric],metric,true)}</p>
               <p className="mt-1 border-t border-line pt-1 text-soft">{sourceName} · {period}</p>
             </div>}
-          </> : <div className="grid h-full place-items-center text-sm" role="status">
-            {loaded?.layer === layer ? <Button variant="outline" type="button" onClick={() => setRetry(r=>r+1)}>No cargó el mapa. Reintentar</Button> : "Cargando cartografía…"}
-          </div>}
-        </div>
-        <aside aria-label="Detalle territorial" className="hidden min-w-0 space-y-3 overflow-y-auto border-l border-line p-4 lg:block lg:h-[clamp(415px,54dvh,680px)]">
-          {panel}
-          {list}
-        </aside>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-[11px] text-soft md:text-xs">
-        <span className="font-medium text-ink">{contextual || evidenceLayer ? "%" : metric === "contracts" ? "Contratos" : "COP"}</span>
+          </div>
+          <div role="group" aria-label="Leyenda del mapa" className="atlas-legend text-xs leading-4 text-soft">
+        <span className="font-semibold text-ink">{contextual || evidenceLayer ? "%" : metric === "contracts" ? "Contratos" : "COP"}</span>
         <span><i className="mr-1 inline-block size-2.5 bg-[#d1dbd8]"/>Sin datos</span>
         <span><i className="mr-1 inline-block size-2.5 border border-soft bg-[#f8faf9]"/>0</span>
         {bins(max,metric).map(b => <span key={b.color} title={"> "+fmt(b.lower,metric,true)+" y ≤ "+fmt(b.upper,metric,true)}>
           <i className="mr-1 inline-block size-2.5" style={{background:b.color}}/>≤ {fmt(b.upper,metric)}</span>)}
       </div>
+
+          </> : <div className="grid h-full place-items-center text-sm" role="status">
+            {loaded?.layer === layer ? <Button variant="outline" type="button" onClick={() => setRetry(r=>r+1)}>No cargó el mapa. Reintentar</Button> : "Cargando cartografía…"}
+          </div>}
+        </div>
+        <aside aria-label="Detalle territorial" className="atlas-frame hidden min-w-0 space-y-3 overflow-y-auto border-l border-line p-5 lg:block">
+          {panel}
+          {list}
+        </aside>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 lg:hidden">
+        <p className="w-full text-xs text-soft md:hidden">{sourceName} · {period}</p>
         <div className="flex w-full min-w-0 items-baseline justify-between gap-2 text-sm" aria-live="polite">
           <strong>{selected && label(selected)}</strong><span className="shrink-0 font-medium tabular-nums">{fmt(value?.[metric],metric,true)}</span>
         </div>
@@ -315,7 +334,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
       </div>
     </div>
     <p className="mt-1.5 text-[11px] leading-4 text-soft">
-      Sede de la entidad, no lugar de ejecución. Cobertura de compras: Chocó.{" "}
+      Compras: sede de la entidad en Chocó, no lugar de ejecución.{" "}
       Límites simplificados <a className="underline" href="https://geoportal.dane.gov.co/mparcgis/rest/services/Divipola/Serv_DIVIPOLA_MGN_2025/MapServer">MGN 2025</a>, Departamento Administrativo Nacional de Estadística - DANE: <a className="underline" href="https://www.dane.gov.co/">www.dane.gov.co</a> · <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
     </p>
     <noscript>Activa JavaScript para consultar el mapa y su listado por territorio.</noscript>

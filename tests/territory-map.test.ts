@@ -1,4 +1,4 @@
-import { mapBounds, toGeoJSON, webglSource } from "../src/lib/map-geojson";
+import { contextFrame, labelPoint, mapBounds, toGeoJSON, webglSource } from "../src/lib/map-geojson";
 import bounds from "../src/lib/map-index.json";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -94,4 +94,17 @@ test("Reabrir el mapa reutiliza los polígonos pero no valores de filtros anteri
   assert.ok(!webglSource(other).features.some(f => f.properties.code === "27001"));
   assert.equal(mapValues(other.features,[example],summary,"05","27").size,0);
   assert.ok(first.features.every(f => !("amount" in f.properties)));
+});
+
+test("Los límites vecinos conservan la posición DANE sobre la cuadrícula municipal", () => {
+  const [ratio, dx, dy] = contextFrame(choco,colombia);
+  const [x,y,w,h] = colombia.features.find(s=>s.code === "27")!.box;
+  const actual = mapBounds(choco,[x*ratio+dx, y*ratio+dy, w*ratio,h*ratio]).flat();
+  const expected = mapBounds(colombia,[x,y,w,h]).flat();
+  assert.ok(actual.every((value,i)=> Math.abs(value-expected[i]) < 1e-9));
+});
+
+test("Una etiqueta no cae en el hueco entre dos brazos del territorio", () => {
+  const point = labelPoint([[[0,0],[4,0],[4,6],[3,6],[3,1],[1,1],[1,6],[0,6],[0,0]]]);
+  assert.ok(point && (point[0] < 1 || point[0] > 3) && point[1] > 0 && point[1] < 6);
 });

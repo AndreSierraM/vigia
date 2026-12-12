@@ -3,11 +3,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { chartNames } from "./map-labels";
 import { mapBounds, webglSource } from "@/lib/map-geojson";
 import { mapColor, type Datum, type Geometry, type Metric, type Shape } from "@/lib/map-values";
 
 type Props = {
   geo: Geometry;
+  context?: Geometry;
   label: string;
   data: Map<string, Datum>;
   metric: Metric;
@@ -30,7 +32,7 @@ const cameraValue = (map: GLMap) => {
 };
 
 // SVG + the HTML list remain available until a real, styled WebGL frame loads.
-export function MapLibreView({ geo, label, data, metric, max, selected, hovered, compared, camera, restore, onCamera, focus, onSelect, onHover, onReady }: Props) {
+export function MapLibreView({ geo, context, label, data, metric, max, selected, hovered, compared, camera, restore, onCamera, focus, onSelect, onHover, onReady }: Props) {
   const container = useRef<HTMLDivElement>(null);
   // GL style is destroyed by remove() before React runs the remaining cleanups.
   const attached = useRef<GLMap | null>(null);
@@ -64,7 +66,7 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
       const probe = document.createElement("canvas").getContext("webgl2");
       if (!probe) return;
       probe.getExtension("WEBGL_lose_context")?.loseContext();
-      const { Map, NavigationControl } = await import("maplibre-gl");
+      const { Map, NavigationControl, ScaleControl } = await import("maplibre-gl");
       if (stopped || !element) return;
       const instance = new Map({
         container: element, bounds: mapBounds(geo), fitBoundsOptions: { padding: 9 },
@@ -74,9 +76,14 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
           "Map.Title": "Mapa de contratación", "Map.KeyboardHelp": "Usa las flechas para desplazar el mapa." },
         style: {
           version: 8,
-          sources: { dane: { type: "geojson", data: webglSource(geo), tolerance: 0.15 } },
+          sources: { dane: { type: "geojson", data: webglSource(geo), tolerance: 0.15 },
+            ...(context ? { country:{type:"geojson" as const,data:webglSource(context), tolerance:0.3} } : {}) },
           layers: [
-            { id: "fondo", type: "background", paint: { "background-color": "#edf3f3" } },
+            { id: "fondo", type: "background", paint: { "background-color": "#e4eff1" } },
+            ...(context ? [
+              { id:"vecinos",type:"fill" as const, source:"country",paint:{"fill-color":"#f6f6ee"} },
+              { id:"limites",type:"line" as const, source:"country",paint:{"line-color":"#becbc4","line-width":1,"line-dasharray":[3,3]} },
+            ] : []),
             { id: "areas", type: "fill", source: "dane", paint: {
               "fill-color": ["coalesce", ["feature-state", "color"], "#d8deda"] } },
             { id: "bordes", type: "line", source: "dane", paint: {
@@ -92,6 +99,7 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
       map = instance;
       instance.touchZoomRotate.disableRotation();
       instance.addControl(new NavigationControl({ showCompass: false }), "top-right");
+      instance.addControl(new ScaleControl({unit:"metric",maxWidth:84}),"bottom-right");
       instance.on("error", dispose);
       instance.on("webglcontextlost", dispose);
       instance.on("click", "areas", e => {
@@ -128,7 +136,12 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
     }
     init().catch(dispose);
     return dispose;
-  }, [geo]);
+  }, [geo,context]);
+
+  useEffect(() => {
+    if (!live || attached.current !== live) return;
+    return chartNames(live,geo,context,selected,compared);
+  }, [live,geo,context,selected,compared]);
 
   useEffect(() => {
     if (!live || attached.current !== live) return;
@@ -175,7 +188,7 @@ export function MapLibreView({ geo, label, data, metric, max, selected, hovered,
       const [lng, lat, zoom] = camera.split(",").map(Number);
       live.jumpTo({ center:[lng, lat], zoom });
     } else {
-      live.fitBounds(mapBounds(geo, focus?.box), { padding: 9, duration: 0 });
+      live.fitBounds(mapBounds(geo, focus?.box), { padding: 14, duration: 300, linear: true });
     }
   }, [live, geo, focus, camera, restore]);
 

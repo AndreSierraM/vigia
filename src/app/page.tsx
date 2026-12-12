@@ -5,17 +5,17 @@ import { TerritoryMap } from "@/components/territory-map";
 import { dossierContext, selectedContract } from "@/lib/dossier-context";
 import { DossierPanel } from "@/components/dossier-panel";
 import { contractNetwork } from "@/lib/contract-network-server";
-import { explorerHref, publicId } from "@/lib/explorer";
+import { explorerHref, publicId, workspaceHref, workspaceView, type WorkspaceView } from "@/lib/explorer";
 import { publicCoverage } from "@/lib/territorial-coverage";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { eventCatalog } from "@/lib/emergency";
 import { PrintButton } from "./verify";
 import { Preventive } from "@/components/preventive";
 import { Button } from "@/components/ui/button";
-import { ArrowUp, CircleHelp, TriangleAlert, Database, Map as MapIcon, List, BookOpen } from "lucide-react";
+import { ArrowUpRight, CircleHelp, TriangleAlert, Database, Map as MapIcon } from "lucide-react";
 import { loadStats, preparedFilters, dossier, filterError, paramsFromPage, publicContract, sourceMetadata } from "./data";
 import { Bars } from "@/components/bars";
-import { ExplorerPanel, Filters, RecordLink, ResultsLink } from "@/components/filters";
+import { Filters, RecordLink, ResultsLink } from "@/components/filters";
 import { Municipalities } from "@/components/municipalities";
 import { Weeks } from "@/components/weeks";
 import { cop, number, percent, sentence, place } from "@/lib/format";
@@ -24,6 +24,9 @@ import { validateAggregateFilters } from "@/lib/aggregate-cache";
 import { facets as loadFacets, type Facets } from "@/lib/queries";
 import { publicDashboard, usesSharedCroma } from "@/lib/public-croma";
 import { dataSource } from "@/lib/observatory";
+import { WorkspaceNav } from "@/components/workspace-nav";
+import { WorkspaceLoading } from "@/components/workspace-loading";
+import { LegacyWorkspaceLink } from "@/components/legacy-workspace-link";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 async function load(filters: FilterValue, softFallback: boolean) {
@@ -54,10 +57,10 @@ function Brand() {
 }
 
 type Snapshot = ReturnType<typeof load>;
-type View = { filters: FilterValue; source: string; origin: string; id: string; invalid: string | null;
-  base: string; retry: string; request: Snapshot; analysis: ReturnType<typeof analyze>; showRecords: boolean };
+type ReadView = { filters: FilterValue; source: string; origin: string; invalid: string | null;
+  base: string; retry: string; request: Snapshot; view: Exclude<WorkspaceView,"metodo"> };
 
-async function Source({ request, origin, label }: { request: Snapshot; origin: string; label: string }) {
+async function Source({ request, origin, label, method }: { request: Snapshot; origin: string; label: string; method: string }) {
   const data = (await request)?.data;
   const capture = data?.cache.capturedAt;
   const date = capture && new Date(capture).toLocaleDateString("es-CO", {
@@ -73,7 +76,7 @@ async function Source({ request, origin, label }: { request: Snapshot; origin: s
       <PopoverTitle>{origin}</PopoverTitle>
       <p>Contratos por sede desde el sismo del 10 de agosto de 2026. Una mención no demuestra que el contrato responda a la emergencia.</p>
       {capture && <p>Captura: {capture.slice(0,19).replace("T"," ")} UTC. La fuente no informa su última actualización.</p>}
-      <a href="#metodologia" className="underline">Ver metodología y fuentes</a>
+      <Link href={method} prefetch={false} className="underline">Ver metodología y fuentes</Link>
     </PopoverContent>
   </Popover>;
 }
@@ -89,18 +92,6 @@ function SourceAlert({data,origin}: {data: NonNullable<Awaited<Snapshot>>["data"
     </p>;
 }
 
-function LoadingMap({label}: {label:string}) {
-  return <div role="status" className="mt-2 rounded-md border bg-card text-sm text-soft">
-    <div className="flex h-[53px] items-center gap-2 border-b px-3"><MapIcon className="size-4" aria-hidden/>Contratación por sede</div>
-    <div className="grid h-[clamp(280px,42svh,420px)] place-items-center bg-muted px-4 text-center lg:h-[clamp(415px,54dvh,680px)]">
-      Consultando contratos y municipios en {label}…
-    </div>
-    <p className="border-t px-3 py-2 text-xs">Puedes buscar un tema mientras llega la información.</p>
-  </div>;
-}
-
-// Start both supporting reads as soon as the aggregate resolves, including
-// while an explicitly requested dossier is loading its evidence.
 async function analyze(request: Snapshot, filters: FilterValue, source: string, query: string) {
   const data = (await request)?.data;
   return Promise.all([
@@ -110,37 +101,37 @@ async function analyze(request: Snapshot, filters: FilterValue, source: string, 
   ]);
 }
 
-async function Results({ request, analysis, filters, source, origin, invalid, base, retry, id, showRecords }: View) {
-  const [loaded,[coverage,signals]] = await Promise.all([request,analysis]);
+async function Results({ request, filters, source, origin, invalid, base, retry, view }: ReadView) {
+  const loaded = await request;
   const data = loaded?.data;
   const s = data?.summary;
-  return <>
-    {!id && data && <SourceAlert data={data} origin={origin}/>}
-      {!loaded || !data || !s ? <section id="hallazgos" role="alert" className="my-5 border-y py-5 text-sm">
-        <h2 className="font-semibold">{invalid ?? "No pudimos consultar la fuente."}</h2>
-        <p className="my-2 text-soft">El verificador sigue disponible en modo de prueba.</p>
-        {invalid ? <Link href={base} className="underline">Quitar filtros</Link> : <a href={retry} className="underline">Volver a consultar</a>}
-      </section> : s.contracts === 0 ? <p id="hallazgos" className="my-4 border-y py-5 text-sm" role="status"><CircleHelp aria-hidden className="mr-1 inline size-4"/>No hay contratos para estos filtros. Quita un filtro o busca otro término.</p> : <>
-          <div className="mt-2">
-            <TerritoryMap coverage={coverage} signals={signals} source={source} rows={data.municipalities} summary={s}/>
-          </div>
-          <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-t py-3 text-[13px] leading-relaxed text-soft">
-            <p><strong className="font-medium text-ink">{filters.municipality ? place(filters.municipality) + ", Chocó" : "Chocó"}</strong>
-              {" · "}{number(s.entities)} entidades.{" "}
-              {s.emergency_contracts > 0 ? number(s.emergency_contracts)+" contratos mencionan una emergencia. El texto por sí solo no confirma relación con el sismo."
-                : "Sin menciones de emergencia en esta consulta."}
-            </p>
-            {signals && signals.withEvidence > 0 && <a href="#hallazgos" className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4">
-              Revisar evidencia disponible
-            </a>}
-          </div>
-          <ExplorerPanel anchor="hallazgos" active={showRecords}>
-          {data.cache.originSlow ? <ResultsLink href={base} className="text-primary underline">Consultar expedientes en la fuente</ResultsLink> : <>
+  if (!loaded || !data || !s) return <section id="hallazgos" role="alert" className="my-5 border-y py-5 text-sm">
+    <h2 className="font-semibold">{invalid ?? "No pudimos consultar la fuente."}</h2>
+    {invalid ? <Link href={base} prefetch={false} className="underline">Quitar filtros</Link> : <a href={retry} className="underline">Volver a consultar</a>}
+  </section>;
+  if (s.contracts === 0) return <p id="hallazgos" className="my-4 border-y py-5 text-sm" role="status">
+    <CircleHelp aria-hidden className="mr-1 inline size-4"/>No hay contratos para estos filtros. Quita un filtro o busca otro tema.
+  </p>;
+  if (view === "mapa") {
+    const [coverage, signals] = await analyze(request, filters, source, toSearch(filters));
+    return <>
+      <SourceAlert data={data} origin={origin}/>
+      <div className="mt-2"><TerritoryMap coverage={coverage} signals={signals} source={source} rows={data.municipalities} summary={s}/></div>
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t py-3 text-[13px] leading-relaxed text-soft">
+        <p><strong className="font-medium text-ink">{filters.municipality ? place(filters.municipality)+", Chocó" : "Chocó"}</strong>
+          {" · "}{number(s.entities)} entidades. {s.emergency_contracts > 0
+            ? number(s.emergency_contracts)+" contratos mencionan una emergencia. El texto por sí solo no confirma relación con el sismo."
+            : "Sin menciones de emergencia en esta consulta."}</p>
+        <ResultsLink href={base} className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-4">
+          Revisar evidencia disponible <ArrowUpRight aria-hidden className="size-4"/>
+        </ResultsLink>
+      </div>
+    </>;
+  }
+  return <section id="hallazgos" className="mt-4 scroll-mt-16">
+    <SourceAlert data={data} origin={origin}/>
           <section className="border-t border-ink pt-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold tracking-tight">Expedientes{filters.municipality && " de "+place(filters.municipality)}</h2>
-              <a href="#explorar" className="inline-flex items-center gap-1 text-sm font-medium text-primary"><ArrowUp aria-hidden className="size-4"/>Mapa</a>
-            </div>
+            <h2 className="text-base font-semibold tracking-tight">{filters.municipality ? "Contratos en "+place(filters.municipality) : "Contratos de la consulta"}</h2>
             <p className="mt-1 text-sm leading-relaxed text-soft">
               {number(s.contracts)} contratos de {number(s.entities)} entidades por {cop(s.amount)} COP.{" "}
               {s.amount > 0 && percent(s.direct_amount,s.amount)+" del monto en contratación directa. "}
@@ -149,23 +140,23 @@ async function Results({ request, analysis, filters, source, origin, invalid, ba
               {data.largest.length ? (data.largest.length < s.contracts ? "Muestra parcial" : "Expedientes disponibles")+": "+data.largest.length+" de "+number(s.contracts)+". " : "Sin expedientes disponibles. "}
               La fuente devuelve hasta 12 por valor, sin paginación. Contratado no equivale a pagado.
             </p>
-            <div className="hidden grid-cols-[7rem_minmax(0,2fr)_minmax(0,1fr)_10rem_9rem] gap-5 border-y py-2 text-xs font-medium text-soft md:grid" aria-hidden>
+            <div className="hidden grid-cols-[7rem_minmax(0,2fr)_minmax(0,1fr)_10rem_9rem] gap-5 border-y py-2 text-xs font-medium text-soft lg:grid" aria-hidden>
               <span>Firma</span><span>Objeto e identificador</span><span>Entidad y modalidad</span><span className="text-right">Contratado · COP</span><span/>
             </div>
             <div className="divide-y border-b">{data.largest.map(raw => {
               const row = publicContract(raw);
-              return <article className="grid gap-x-5 gap-y-1 py-3 text-[13px] leading-relaxed wrap-anywhere max-md:grid-cols-[1fr_auto] md:grid-cols-[7rem_minmax(0,2fr)_minmax(0,1fr)_10rem_9rem] md:items-baseline" key={row.id}>
+              return <article className="scroll-reveal grid gap-x-5 gap-y-1 py-3 text-[13px] leading-relaxed wrap-anywhere max-lg:grid-cols-[1fr_auto] lg:grid-cols-[7rem_minmax(0,2fr)_minmax(0,1fr)_10rem_9rem] lg:items-baseline" key={row.id}>
                 <p className="text-soft tabular-nums">{row.sign_date || "Sin fecha"}</p>
-                <div className="max-md:col-span-2">
+                <div className="max-lg:col-span-2">
                   <h3 className="text-sm font-medium">{sentence(row.object,190) || "Objeto no disponible"}</h3>
                   <p className="mt-1 font-mono text-xs text-soft">{row.id}</p>
                   {row.is_emergency && <p className="mt-1 text-signal"><TriangleAlert aria-hidden className="mr-1 inline size-4"/>Mención de emergencia</p>}
                 </div>
-                <div className="text-soft max-md:col-span-2">
+                <div className="text-soft max-lg:col-span-2">
                   {row.entity && <p>{sentence(row.entity,90)}</p>}<p>{row.kind}</p>
                 </div>
-                <p className="text-right text-sm font-semibold tabular-nums max-md:col-start-2 max-md:row-start-1">${number(row.value)}</p>
-                <div className="max-md:col-span-2 md:text-right"><RecordLink filters={filters} id={row.id}/></div>
+                <p className="text-right text-sm font-semibold tabular-nums max-lg:col-start-2 max-lg:row-start-1">${number(row.value)}</p>
+                <div className="max-lg:col-span-2 lg:text-right"><RecordLink filters={filters} id={row.id}/></div>
               </article>;
             })}</div>
           </section>
@@ -177,95 +168,136 @@ async function Results({ request, analysis, filters, source, origin, invalid, ba
             </div>
             <div className="mt-5"><Municipalities rows={data.municipalities}/></div>
           </details>
-          </>}
-          </ExplorerPanel>
-        </>}
-  </>;
+  </section>;
+}
+
+async function loadCase(request: Snapshot, id: string, filters: FilterValue, demo: boolean) {
+  const data = (await request)?.data;
+  const selected = id && data ? await selectedContract(id,data,filters).catch(()=>undefined) : undefined;
+  if (!selected || !data) return null;
+  const meta = sourceMetadata(data);
+  const [{supplier,investigation},network] = await Promise.all([
+    dossierContext(selected.id,demo),
+    demo ? null : contractNetwork(selected.id).catch(()=>null),
+  ]);
+  return {selected,meta,supplier,investigation,network,
+    detail:dossier(selected,investigation?.asOf ?? supplier?.asOf ?? meta.consultedAt,supplier?.sanctions,investigation)};
+}
+
+async function CaseView({ selected, id, origin, back, download }: {
+  selected: ReturnType<typeof loadCase>; id: string; origin: string; back: string; download: string;
+}) {
+  const found = await selected;
+  if (!found) return <section id="expediente" role="status" className="my-5 border-l-2 border-signal px-3 text-sm">
+    <h1 className="mb-2 font-semibold">Expediente no disponible</h1>
+    <p>{id ? "No se encontró el expediente en la muestra de estos filtros." : "El ID no tiene un formato válido."}</p>
+    <ResultsLink href={back} className="underline">Ver resultados</ResultsLink>
+  </section>;
+  return <DossierPanel detail={found.detail} origin={origin} supplier={found.supplier} investigation={found.investigation}
+    network={found.network} consultedAt={found.meta.consultedAt} backHref={back+"#hallazgos"} exportHref={download}><PrintButton/></DossierPanel>;
+}
+
+async function PurchaseAccess({ selected }: {selected: ReturnType<typeof loadCase>}) {
+  return <Preventive context={(await selected)?.selected.id}/>;
+}
+
+function Method({ origin, dataUrl, map }: {origin:string;dataUrl:string;map:string}) {
+  return <article id="metodologia" aria-labelledby="method-title" className="max-w-4xl space-y-8 pb-8 text-sm leading-relaxed text-soft">
+    <header className="border-b border-ink pb-5">
+      <p className="eyebrow">Notas de lectura · Piloto Chocó</p>
+      <h1 id="method-title" className="mt-2 font-serif text-4xl font-bold leading-none tracking-tight text-ink">Cómo leer Vigía</h1>
+      <p className="mt-3 max-w-prose text-base">Reúne contratación pública y contexto territorial para saber qué revisar. No emite dictámenes sobre contratos.</p>
+    </header>
+    <section className="scroll-reveal grid gap-1 border-b pb-5 sm:grid-cols-[3rem_1fr]">
+      <p aria-hidden className="font-mono text-soft">01</p><div>
+        <h2 className="text-lg font-semibold text-ink">Lo que muestra el mapa</h2>
+        <p className="mt-2">{origin}. Los contratos se ubican por sede de la entidad, no por lugar de ejecución. El piloto cubre Chocó: no representa todos los recursos del sismo. El IPM de DANE es contexto censal, no un conteo de personas afectadas. Gris significa que no hay datos disponibles, no cero.</p>
+      </div>
+    </section>
+    <section className="scroll-reveal grid gap-1 border-b pb-5 sm:grid-cols-[3rem_1fr]">
+      <p aria-hidden className="font-mono text-soft">02</p><div>
+        <h2 className="text-lg font-semibold text-ink">Cómo leer un expediente</h2>
+        <p className="mt-2">El valor contratado, lo facturado y lo pagado son cifras distintas. Un contrato solo puede relacionarse con la emergencia si tiene soporte: una mención en el texto no basta. El puntaje depende de la cobertura de evidencia, no mide fraude.</p>
+      </div>
+    </section>
+    <section className="scroll-reveal grid gap-1 border-b pb-5 sm:grid-cols-[3rem_1fr]">
+      <p aria-hidden className="font-mono text-soft">03</p><div>
+        <h2 className="text-lg font-semibold text-ink">Fuentes y correcciones</h2>
+        <p className="mt-2">Cada vista de datos informa su fuente y corte. La fecha de firma no es la fecha de actualización. El verificador de compra es una simulación aparte: no modifica SECOP ni realiza pagos.</p>
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-medium text-primary [&_a]:underline">
+          <li><a href={eventCatalog.quake2026.source}>Contexto del sismo</a></li>
+          <li><a href="https://www.datos.gov.co/">Datos abiertos</a></li>
+          <li><a href="https://www.dane.gov.co/">Cartografía DANE</a></li>
+          <li><a href={dataUrl}>Datos de la consulta en JSON</a></li>
+          <li><a href="https://github.com/AndreSierraM/vigia/issues">Solicitar una corrección</a></li>
+        </ul>
+      </div>
+    </section>
+    <Link prefetch={false} href={map} className="inline-flex items-center gap-2 font-medium text-primary underline"><MapIcon aria-hidden className="size-4"/> Volver al mapa</Link>
+  </article>;
 }
 
 export default async function Page({searchParams}:Readonly<{searchParams:SearchParams}>) {
   const params = paramsFromPage(await searchParams);
-  const invalid = filterError(params);
-  const filters = preparedFilters(invalid ? new URLSearchParams() : params);
+  const view = workspaceView(params);
+  const dataParams = new URLSearchParams(params);
+  if (view !== "expedientes") dataParams.delete("id");
+  const invalid = filterError(dataParams);
+  const filters = preparedFilters(invalid ? new URLSearchParams() : dataParams);
   const source = dataSource();
   const query = toSearch(filters);
-  // Share one read per navigation. Only an explicit dossier needs the record
-  // before rendering so the verifier never receives an unverified reference.
-  const request = invalid ? Promise.resolve(null) : load(filters,params.size === 0);
-  const analysis = analyze(request,filters,source,query);
-  const id = !invalid && publicId(params.get("id") ?? "") ? params.get("id")! : "";
-  const loaded = id ? await request : null;
-  const data = loaded?.data;
-  const meta = data && sourceMetadata(data);
   const demo = source === "clickhouse-demo";
   const label = demo ? "Simulación" : source === "croma-public" ? "Croma" : "ClickHouse";
   const origin = demo ? "ClickHouse · datos simulados" : source === "croma-public" ? "Croma · datos públicos compartidos" : "ClickHouse · base propia";
-  const facets = request.then(result=>result?.facets ?? {municipalities:[],kinds:[]});
-  const selected = id && data ? await selectedContract(id,data,filters).catch(()=>undefined) : undefined;
-  const { supplier, investigation } = selected ? await dossierContext(selected.id,demo) : {supplier:null,investigation:null};
-  const detail = selected && meta && dossier(selected, investigation?.asOf ?? supplier?.asOf ?? meta.consultedAt, supplier?.sanctions,investigation);
   const base = explorerHref(filters,params);
-  const nav = explorerHref(filters,params,id);
+  const hrefs = {
+    mapa: workspaceHref(base,"mapa"),
+    expedientes: workspaceHref(base,"expedientes"),
+    metodo: workspaceHref(base,"metodo"),
+  };
+  const hasId = view === "expedientes" && params.has("id");
+  const maybeId = params.get("id") ?? "";
+  const id = hasId && !invalid && publicId(maybeId) ? maybeId : "";
+  const request = view === "metodo" || invalid ? Promise.resolve(null) : load(filters,view==="mapa" && params.size===0);
+  const selected = id ? loadCase(request,id,filters,demo) : Promise.resolve(null);
+  const facets = request.then(result=>result?.facets ?? {municipalities:[],kinds:[]});
   const exportParams = new URLSearchParams(query);
   if (id) exportParams.set("id",id);
-  const Heading = detail ? "h2" : "h1";
 
-  return <main className="mx-auto max-w-[1720px] px-3.5 pb-8 sm:px-6 lg:px-9">
-    {!invalid && !query && !id && !params.has("mapa") && !params.has("capa") &&
+  return <main className="mx-auto max-w-[1720px] px-3.5 pb-8 sm:px-6 lg:px-8">
+    {view === "mapa" && !invalid && !params.has("mapa") &&
       <link rel="preload" href="/territorios/co.json" as="fetch" crossOrigin="anonymous"/>}
-    <ResultsLink className="sr-only focus:not-sr-only" href={nav}>Ir a la evidencia</ResultsLink>
-    <header className="flex flex-wrap items-center justify-between gap-x-5 border-b border-ink py-2 sm:py-3">
+    <a className="sr-only focus:not-sr-only" href="#workspace">Ir al contenido</a>
+    <header className="flex items-center justify-between gap-3 border-b border-ink py-2.5 sm:py-3">
       <Brand/>
-      <nav className="flex items-center gap-4 text-[13px] font-medium max-md:order-3 max-md:mt-1 max-md:w-full max-md:justify-between md:mr-auto md:ml-3 md:gap-6"
-        aria-label="Navegación principal">
-        <a className="inline-flex items-center gap-1.5 py-2" href="#explorar"><MapIcon className="size-4" aria-hidden/>Mapa</a>
-        <ResultsLink className="inline-flex items-center gap-1.5 py-2" href={nav}><List className="size-4" aria-hidden/>Expedientes</ResultsLink>
-        <a className="inline-flex items-center gap-1.5 py-2" href="#metodologia"><BookOpen className="size-4" aria-hidden/>Método</a>
-      </nav>
-      <Preventive context={selected?.id}/>
+      {id ? <Suspense fallback={<span role="status" className="text-xs text-soft">Consultando expediente…</span>}>
+        <PurchaseAccess selected={selected}/></Suspense> : <Preventive/>}
     </header>
-    {data && <SourceAlert data={data} origin={origin}/>}
-    {detail && meta && <DossierPanel detail={detail} origin={origin} supplier={supplier} investigation={investigation} network={network}
-      consultedAt={meta.consultedAt} backHref={base+"#hallazgos"} exportHref={"/api/v1/passport?"+exportParams.toString()}>
-      <PrintButton/>
-    </DossierPanel>}
-    {params.has("id") && !detail && (!id || loaded) && <p id="expediente" role="status" className="my-4 border-l-2 border-signal px-3 text-sm">
-      {!id ? "El ID no tiene un formato válido." : "El expediente no está en la selección disponible con esos filtros."}{" "}
-      <ResultsLink href={base} className="underline">Ver resultados</ResultsLink>
-    </p>}
-    <section id="explorar" className="scroll-mt-4 xl:grid xl:grid-cols-[auto_minmax(0,1fr)] xl:items-center xl:gap-x-8 xl:pt-3">
-      <div className="flex items-center justify-between gap-1 py-1.5 sm:py-2 xl:block xl:py-0">
-        <Heading className="flex flex-wrap items-baseline gap-x-3 text-base font-semibold tracking-tight sm:text-xl">
-          <span className="hidden sm:inline">Contratación pública</span>
-          <span className="sm:text-[13px] sm:font-normal sm:tracking-normal sm:text-soft">Sismo de Chocó · 10 ago 2026</span>
-        </Heading>
-        <Suspense fallback={<p className="flex h-8 items-center gap-1 text-xs text-soft"><Database className="size-4" aria-hidden/>{label} · Consultando</p>}>
-          <Source request={request} label={label} origin={origin}/>
-        </Suspense>
-      </div>
-      <Filters publicSearch={source==="croma-public"} demo={demo} id={id} value={filters} facets={facets}>
-        <Suspense fallback={<LoadingMap label={label}/>}>
-          <Results request={request} analysis={analysis} filters={filters} source={source} origin={origin} invalid={invalid}
-            showRecords={!!query || !!id || ["vista","panel"].some(key=>params.getAll(key).length===1 && params.get(key)==="expedientes")}
-            id={id} base={base} retry={nav}/>
-        </Suspense>
-      </Filters>
-    </section>
-    <ExplorerPanel anchor="metodologia">
-    <section className="mt-4 space-y-2 border-t py-5 text-sm leading-relaxed text-soft [&_a]:underline">
-      <h2 className="text-lg font-semibold text-ink">Metodología</h2>
-      <p>{origin}. El piloto consulta contratación por sede en Chocó, no la ejecución nacional ni todos los recursos del desastre. La población y el IPM son referencias censales, no un conteo de afectados. El gris no significa cero.</p>
-      <p>Una coincidencia textual orienta la revisión. Se contrasta fecha, objeto y evidencia del evento. La prioridad pondera solo señales disponibles; un dato ausente no equivale a riesgo bajo. Contrasta el expediente con su soporte antes de actuar.</p>
-      <div className="flex flex-wrap gap-4">
-        <a href={eventCatalog.quake2026.source}>Contexto del sismo</a>
-        <a href="https://www.datos.gov.co/">Datos abiertos</a>
-        <a href="https://www.dane.gov.co/">DANE</a>
-        {!invalid && <a href={"/api/v1/stats?"+query}>Datos JSON</a>}
-        <a href="https://github.com/AndreSierraM/vigia/issues">Solicitar corrección sin datos privados</a>
-        <a href="https://github.com/croma-labs/croma-clickhouse">Plantilla Croma</a>
-      </div>
-      <a href="#explorar" className="inline-block py-2">Volver al mapa</a>
-    </section>
-    </ExplorerPanel>
+    {view === "mapa" && !params.has("panel") && <LegacyWorkspaceLink hrefs={hrefs}/>}
+    <div className="grid items-start lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:gap-6">
+      <WorkspaceNav active={view} hrefs={hrefs}/>
+      <section id="workspace" data-workspace-view={view} className="workspace-view min-w-0 scroll-mt-16 pt-4 lg:pt-5">
+        {view === "metodo" ? <Method origin={origin} dataUrl={"/api/v1/stats?"+query} map={hrefs.mapa}/> : <>
+          <div id={view==="mapa"?"explorar":undefined} className="mb-3 flex items-end justify-between gap-2">
+            <div className="min-w-0">
+              <p className="eyebrow">Sismo de Chocó · 10 ago 2026</p>
+              {hasId ? <h2 className="mt-1 font-serif text-2xl font-bold tracking-tight">Expedientes</h2>
+                : <h1 className="mt-1 font-serif text-2xl font-bold leading-none tracking-tight sm:text-3xl">{view==="mapa"?"Atlas del gasto":"Expedientes"}</h1>}
+            </div>
+            <Suspense fallback={<span role="status" className="pb-1 text-xs text-soft">{label} · Consultando</span>}>
+              <Source request={request} label={label} origin={origin} method={hrefs.metodo}/>
+            </Suspense>
+          </div>
+          <Filters publicSearch={source==="croma-public"} demo={demo} id={id} value={filters} facets={facets}>
+            <Suspense key={view+"|"+query+"|"+maybeId} fallback={<WorkspaceLoading view={view} source={label}/>}>
+              {hasId ? <CaseView selected={selected} id={id} origin={origin} back={base} download={"/api/v1/passport?"+exportParams}/> :
+              <Results request={request} filters={filters} source={source} origin={origin} invalid={invalid}
+                view={view} base={invalid?workspaceHref(explorerHref(preparedFilters(new URLSearchParams()),params),view):base}
+                retry={view==="mapa"?hrefs.mapa:hrefs.expedientes}/>}
+            </Suspense>
+          </Filters>
+        </>}
+      </section>
+    </div>
   </main>;
 }

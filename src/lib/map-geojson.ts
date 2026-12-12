@@ -49,3 +49,38 @@ export function webglSource(geo: Geometry) {
   }
   return source;
 }
+
+// The SVGs share an affine lon/lat grid, but each file has its own origin
+// and resolution. Reproject the country under the active department.
+export function contextFrame(geo: Geometry, base: Geometry) {
+  const [west, north, scale] = geo.frame;
+  const [left, top, unit] = base.frame;
+  return [scale / unit, (left - west) * scale, (north - top) * scale] as const;
+}
+
+// A label is not a location of execution. Find a span inside the largest
+// mainland or island polygon instead of placing a name at a bbox midpoint,
+// which can fall well outside a concave boundary.
+type Ring = Point[];
+export function labelPoint(rings: Ring[]): Point | undefined {
+  let widest = 0;
+  let point: Point | undefined;
+  for (const ring of rings) {
+    let north = -90, south = 90;
+    for (const [,lat] of ring) { north = Math.max(north,lat); south = Math.min(south,lat); }
+    for (const fraction of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+      const y = south + (north-south)*fraction;
+      const xs: number[] = [];
+      for (let i=1; i<ring.length; i++) {
+        const [x1,y1] = ring[i-1], [x2,y2] = ring[i];
+        if ((y1 > y) !== (y2 > y)) xs.push(x1 + (x2-x1)*(y-y1)/(y2-y1));
+      }
+      xs.sort((a,b) => a-b);
+      for (let i=1; i<xs.length; i+=2) {
+        const width = (xs[i]-xs[i-1]) * (1 - Math.abs(fraction-0.5));
+        if (width > widest) { widest = width; point = [(xs[i-1]+xs[i])/2,y]; }
+      }
+    }
+  }
+  return point;
+}

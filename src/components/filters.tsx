@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { ArrowUpRight, Hash, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, use, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { Suspense, use, useState, useTransition } from "react";
+import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Facet } from "@/components/facet";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Toggle } from "@/components/ui/toggle";
 import { parseFilters, toSearch, type Filters as Value } from "@/lib/filters";
-import { explorerHref, publicId } from "@/lib/explorer";
+import { explorerHref, publicId, workspaceHref, workspaceView } from "@/lib/explorer";
 import { publicInputError } from "@/lib/public-input";
 import { publicTerm, publicTerms } from "@/lib/search-terms";
 import { place } from "@/lib/format";
@@ -22,43 +23,17 @@ const NONE: Value = { municipality: "", kind: "", emergency: false, q: "" };
 // from the live view, plus the server-validated filters that produced this row.
 export function RecordLink({ filters, id }: { filters: Value; id: string }) {
   const params = useSearchParams();
-  const href = explorerHref(filters, new URLSearchParams(params ?? undefined), id);
+  const href = workspaceHref(explorerHref(filters, new URLSearchParams(params ?? undefined), id),"expedientes","expediente");
   return <Link prefetch={false} className="inline-flex items-center gap-1 py-1.5 font-medium text-primary underline-offset-4"
-    aria-label={"Ver expediente " + id} href={href + "#expediente"}>Ver expediente <ArrowUpRight aria-hidden className="size-4"/></Link>;
+    aria-label={"Ver expediente " + id} href={href}>Ver expediente <ArrowUpRight aria-hidden className="size-4"/></Link>;
 }
 
 export function ResultsLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   const params = useSearchParams();
   const from = new URL(href, "https://local.invalid").searchParams;
   const target = explorerHref(parseFilters(from), new URLSearchParams(params ?? from), from.get("id") ?? "");
-  const records = target + (target.includes("?") ? "&" : "?") + "panel=expedientes#hallazgos";
+  const records = workspaceHref(target,"expedientes","hallazgos");
   return <Link prefetch={false} href={records} className={className}>{children}</Link>;
-}
-
-function onLocationChange(update: () => void) {
-  window.addEventListener("hashchange",update);
-  window.addEventListener("popstate",update);
-  return () => {
-    window.removeEventListener("hashchange",update);
-    window.removeEventListener("popstate",update);
-  };
-}
-
-// Keep a stable fragment target but mount no table or methodology on the map.
-// Native anchors change the hash, while Next links change the route instead.
-export function ExplorerPanel({ anchor, active=false, children }: {
-  anchor: "hallazgos"|"metodologia"; active?: boolean; children: React.ReactNode;
-}) {
-  const route = useSearchParams();
-  const target = useRef<HTMLDivElement>(null);
-  const hash = useSyncExternalStore(onLocationChange, () => window.location.hash, () => "");
-  const requested = hash === "#" + anchor;
-  useEffect(() => {
-    if (requested) target.current?.scrollIntoView({block:"start"});
-  }, [requested,route]);
-  return <div id={anchor} ref={target} className="scroll-mt-4">
-    {requested || active ? children : null}
-  </div>;
 }
 
 type Props = { publicSearch: boolean; value: Value; facets: Promise<Facets>; id: string; demo: boolean };
@@ -130,7 +105,7 @@ function Toolbar({value,facets,publicSearch,id,demo,apply,pending}: Props & {app
     const invalid = publicInputError(new URLSearchParams({q:raw}));
     if (invalid) return setError(invalid);
     const q = publicSearch ? publicTerm(raw) : raw;
-    if (q === null) return setError("Elige un término de la lista: " + publicTerms.join(", ") + ".");
+    if (q === null) return setError("Elige un tema de la lista o borra el texto para verlos todos.");
     setError("");
     apply({...value,q});
   }
@@ -147,19 +122,33 @@ function Toolbar({value,facets,publicSearch,id,demo,apply,pending}: Props & {app
       <form className="flex min-w-0 grow items-center gap-1.5" role="search" onSubmit={e=>{e.preventDefault();submit();}}>
         <InputGroup className="h-10 flex-1 bg-card">
           <InputGroupAddon>{byId?<Hash/>:<Search/>}</InputGroupAddon>
-          <InputGroupInput key={mode} type="search" value={byId?code:text}
+          {!byId && publicSearch ? <Autocomplete.Root items={publicTerms} locale="es" value={text}
+            onValueChange={next=>{setText(next);setError("");}} disabled={pending} openOnInputClick submitOnItemClick>
+            <Autocomplete.Input render={<InputGroupInput/>} maxLength={120} placeholder="Tema" autoComplete="off"
+              spellCheck={false} aria-label="Buscar en datos públicos" aria-invalid={!!error}
+              aria-describedby={error ? "public-search search-error" : "public-search"}/>
+            <Autocomplete.Portal>
+              <Autocomplete.Positioner sideOffset={8} align="start" className="isolate z-50">
+                <Autocomplete.Popup className="w-(--anchor-width) max-w-(--available-width) min-w-52 overflow-hidden rounded-lg bg-popover text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10">
+                  <Autocomplete.Empty><span className="block p-3 text-soft">No hay temas coincidentes.</span></Autocomplete.Empty>
+                  <Autocomplete.List aria-label="Temas disponibles" className="max-h-[min(17rem,var(--available-height))] overflow-y-auto overscroll-contain p-1 empty:hidden">
+                    {(term:string)=><Autocomplete.Item key={term} value={term}
+                      className="flex min-h-11 cursor-pointer items-center rounded-md px-3 data-highlighted:bg-accent data-highlighted:text-accent-foreground sm:min-h-9">{term}</Autocomplete.Item>}
+                  </Autocomplete.List>
+                </Autocomplete.Popup>
+              </Autocomplete.Positioner>
+            </Autocomplete.Portal>
+          </Autocomplete.Root> : <InputGroupInput key={mode} type="search" value={byId?code:text}
             maxLength={byId?60:120} onChange={e=>{if(byId)setCode(e.target.value);else setText(e.target.value);setError("");}}
-            placeholder={byId ? "ID SECOP" : publicSearch ? "Tema" : "Objeto o entidad pública"}
-            list={!byId && publicSearch ? "public-terms" : undefined} autoComplete="off" spellCheck={false}
+            placeholder={byId ? "ID SECOP" : "Objeto o entidad pública"} autoComplete="off" spellCheck={false}
             aria-label={byId ? "Código del expediente" : "Buscar en datos públicos"} aria-invalid={!!error}
-            aria-describedby={error ? "public-search search-error" : "public-search"}/>
+            aria-describedby={error ? "public-search search-error" : "public-search"}/>}
           <InputGroupAddon align="inline-end">
             <Button type="submit" size="sm" variant="ghost" className="max-sm:size-8" aria-label="Buscar">
               {pending?<LoaderCircle className="motion-safe:animate-spin"/>:<><span className="hidden sm:inline">Buscar</span><ArrowUpRight/></>}
             </Button>
           </InputGroupAddon>
         </InputGroup>
-        {!byId && publicSearch && <datalist id="public-terms">{publicTerms.map(term=><option key={term} value={term}/>)}</datalist>}
         <Toggle type="button" aria-label="Buscar por ID" pressed={byId} onPressedChange={next=>{setMode(next?"id":"q");setError("");}}
           variant="outline" className="h-10 bg-card aria-pressed:border-primary aria-pressed:bg-muted">ID</Toggle>
       </form>
@@ -172,7 +161,7 @@ function Toolbar({value,facets,publicSearch,id,demo,apply,pending}: Props & {app
     </div>
     <p id="public-search" className="pt-1 text-xs leading-relaxed text-soft">{byId
       ? demo ? "ID de simulación. La consulta ampliada solo está disponible con base local." : "Código completo de SECOP. Solo se abren expedientes de la muestra actual."
-      : (publicSearch ? "Elige un tema. " : "") + "No escribas datos personales."}</p>
+      : (publicSearch ? "Elige un tema o usa las flechas y Enter. " : "") + "No escribas datos personales."}</p>
     {error && <p id="search-error" role="alert" className="mt-1 text-sm text-destructive">{error}</p>}
     {!!chips.length && <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
       <span className="pr-1 text-soft">{chips.length} {chips.length===1?"selección":"selecciones"}</span>
@@ -188,8 +177,9 @@ export function Filters({ children,...props }: Readonly<Props & {children: React
   function apply(next: Value, id = props.id) {
     const current = new URLSearchParams(window.location.search);
     const target = explorerHref(next,current,id,next.municipality!==props.value.municipality);
-    const open = id && id !== props.id;
-    startTransition(() => router.push(target+(open?"#expediente":""),{scroll:!!open}));
+    const open = !!id && id !== props.id;
+    const view = open ? "expedientes" : workspaceView(current);
+    startTransition(() => router.push(workspaceHref(target,view,open?"expediente":""),{scroll:open}));
   }
   return <>
     <Toolbar key={toSearch(props.value)+"|"+props.id} {...props} apply={apply} pending={pending}/>

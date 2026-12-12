@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ContractGraph } from "./contract-graph";
+import { ContractGraphDisclosure } from "./contract-graph-disclosure";
 import type { ContractNetwork } from "@/lib/contract-network";
 import { ResultsLink } from "./filters";
 import type { dossier } from "@/app/data";
@@ -226,6 +226,7 @@ export function DossierPanel({ detail, origin, supplier, investigation, consulte
         </section>
       </aside>
     </div>
+    {network && <ContractGraphDisclosure network={network}/>}
     <footer className="mt-4 border-t">
       <p className="hidden print:block">{origin} · Consulta: {when(consultedAt)}. {detail.scope}</p>
       <History signed={record.sign_date} evidence={investigation}/>

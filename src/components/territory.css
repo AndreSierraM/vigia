@@ -1,0 +1,47 @@
+.atlas .atlas-frame { height:clamp(360px,50svh,490px) }
+.atlas-canvas { display:grid; grid-template-rows:minmax(0,1fr) auto }
+.atlas-legend {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.25rem .7rem;
+  padding:.55rem .8rem; border-top:1px solid var(--border); background:var(--card);
+  font-variant-numeric:tabular-nums;
+}
+.atlas-legend > span { white-space:nowrap }
+.atlas-legend i { border-radius:2px }
+@media (min-width:1024px) {
+  .atlas .atlas-frame { height:clamp(460px,59svh,810px) }
+}
+@media (min-width:800px) {
+  .atlas-legend {
+    position:absolute; bottom:12px; left:12px; display:grid; gap:.22rem;
+    border:1px solid var(--border); border-radius:var(--radius-lg);
+    background:color-mix(in srgb, var(--card) 96%,transparent);
+    box-shadow:0 1px 3px #192c270c;
+  }
+  .atlas-legend > span:first-child { border-bottom:1px solid var(--border); padding-bottom:.3rem }
+}
+.atlas .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin:12px 12px 0 0; border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:0 1px 3px #192c270c;
+}
+.atlas .maplibregl-ctrl-group button { width:36px; height:36px }
+.atlas .maplibregl-ctrl-scale {
+  font:500 11px/1.4 var(--font-sans,sans-serif);
+  color:var(--foreground); border-color:var(--muted-foreground);
+  background:transparent; text-shadow:1px 1px 1px white;
+}
+.atlas-names { position:absolute; inset:0; overflow:hidden; pointer-events:none; user-select:none }
+.atlas-names span {
+  position:absolute; translate:-50% -50%; white-space:nowrap;
+  font:500 11px/1.4 var(--font-sans,sans-serif); color:#334940;
+  text-shadow:0 0 2px white, 1px 1px 2px white, -1px -1px 2px white, 1px -1px 2px white, -1px 1px 2px white;
+}
+.atlas-names .atlas-near { letter-spacing:.08em; text-transform:uppercase; color:#60716a; font-size:10px }
+.atlas-names .atlas-current, .atlas-names .atlas-compare {
+  color:white; background:#102e2a; padding:2px 6px; font-size:12px; font-weight:600;
+  text-shadow:none; border-radius:4px; box-shadow:0 0 0 1.5px white;
+}
+.atlas-names .atlas-compare { background:#335cb2 }
+@media screen and (prefers-reduced-motion:no-preference) {
+  .atlas-name, .atlas-names { animation:atlas-reveal .18s ease-out }
+  .atlas path[role=button] { transition:fill .18s,stroke .12s }
+}
+@keyframes atlas-reveal { from { opacity:.45; transform:translateY(2px) } }

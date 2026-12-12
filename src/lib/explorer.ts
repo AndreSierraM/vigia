@@ -38,3 +38,22 @@ export function explorerHref(filters: Filters, from: URLSearchParams, id = "", m
   if (publicId(id)) search.set("id",id);
   return search.size ? "/?" + search.toString() : "/";
 }
+
+export type WorkspaceView = "mapa" | "expedientes" | "metodo";
+
+export function workspaceView(params: URLSearchParams): WorkspaceView {
+  const [panel, ...others] = params.getAll("panel");
+  if (!others.length && (panel === "mapa" || panel === "expedientes" || panel === "metodo")) return panel;
+  const legacy = params.getAll("vista");
+  if (params.has("id") || (legacy.length === 1 && legacy[0] === "expedientes")) return "expedientes";
+  return "mapa";
+}
+
+export function workspaceHref(path: string, view: WorkspaceView, fragment = "") {
+  const url = new URL(path,"https://local.invalid");
+  if (view === "mapa") url.searchParams.delete("panel");
+  else url.searchParams.set("panel",view);
+  if (view !== "expedientes") url.searchParams.delete("id");
+  url.hash = fragment;
+  return url.pathname + url.search + url.hash;
+}
