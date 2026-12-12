@@ -4,7 +4,7 @@ let client: ClickHouseClient | undefined;
 
 export function clickhouse(): ClickHouseClient {
   client ??= createClient({
-    url: process.env.CLICKHOUSE_URL ?? "http://localhost:8123",
+    url: process.env.CLICKHOUSE_URL?.trim() || "http://127.0.0.1:8123",
     username: process.env.CLICKHOUSE_USER ?? "default",
     password: process.env.CLICKHOUSE_PASSWORD ?? "",
     database: process.env.CLICKHOUSE_DATABASE ?? "default",
@@ -22,7 +22,8 @@ export async function measured<T>(query: string, params: Record<string, unknown>
     query,
     query_params: params,
     format: "JSONEachRow",
-    clickhouse_settings: { wait_end_of_query: 1 },
+    // count() and uniqExact() are UInt64. This dashboard expects numeric counts, not strings.
+    clickhouse_settings: { wait_end_of_query: 1, output_format_json_quote_64bit_integers: 0 },
   });
   const summary = result.response_headers["x-clickhouse-summary"];
   const rowsRead = typeof summary === "string" ? Number(JSON.parse(summary).read_rows ?? 0) : 0;

@@ -10,11 +10,11 @@ import { Section } from "@/components/section";
 import { Setup } from "@/components/setup";
 import { Weeks } from "@/components/weeks";
 import { cop, date, number, percent, sentence } from "@/lib/format";
-import { isFiltered, parseFilters, type Filters as FilterValue } from "@/lib/filters";
+import { isFiltered, toSearch, type Filters as FilterValue } from "@/lib/filters";
 import { facets as loadFacets, stats, type Facets, type Stats } from "@/lib/queries";
 
 import { publicDashboard, usesSharedCroma } from "@/lib/public-croma";
-import { key } from "@/lib/territory";
+import { dataSource, dashboardFilters } from "@/lib/observatory";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -30,9 +30,11 @@ async function load(filters: FilterValue): Promise<{ data: Stats; facets: Facets
 }
 
 export default async function Page({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
-  const filters = parseFilters(await searchParams);
-  const shared = usesSharedCroma();
-  if (shared) filters.municipality = key(filters.municipality);
+  const filters = dashboardFilters(await searchParams);
+  const source = dataSource();
+  const shared = source === "croma-public";
+  const demo = source === "clickhouse-demo";
+  const query = toSearch(filters);
   const loaded = await load(filters);
   if (shared && (!loaded || (!isFiltered(filters) && !loaded.data.summary.contracts))) {
     return (
@@ -60,13 +62,14 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
       </header>
 
       <section className="pb-12 pt-8">
-        <p className="font-mono text-xs uppercase tracking-wider text-faint">Vigía · Chocó · desde el 10 de agosto de 2026</p>
+        <p className="font-mono text-xs uppercase tracking-wider text-faint">{demo ? "Vigía · Simulación local" : "Vigía · Chocó · desde el 10 de agosto de 2026"}</p>
         <h1 className="mt-3 max-w-3xl text-4xl font-medium tracking-tight">
-          Qué ha contratado el Estado en Chocó desde el terremoto
+          {demo ? "Contratos de prueba en ClickHouse" : "Qué ha contratado el Estado en Chocó desde el terremoto"}
         </h1>
         <p className="mt-4 max-w-2xl text-soft">
-          Cada contrato publicado en SECOP por entidades del departamento, traído con la API de Croma y analizado en
-          ClickHouse, junto al censo y la pobreza multidimensional de cada municipio.
+          {demo
+            ? "Datos sintéticos. Las entidades, contratos y cifras de población son ejemplos, no registros de SECOP ni del DANE."
+            : "Contratos publicados en SECOP por entidades del departamento, analizados en ClickHouse junto con datos municipales del DANE."}
         </p>
         {shared && (
           <p className="mt-4 max-w-2xl text-sm text-soft">
@@ -120,7 +123,7 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
             <Section
               label="Territorio"
               title="Plata contratada frente a la necesidad de cada municipio"
-              note="El municipio es el de la entidad que contrata. Población y hogares sin acueducto vienen del censo 2018 del DANE."
+              note={demo ? "Población y contratos de prueba." : "El municipio es el de la entidad que contrata. Los datos de población vienen del censo 2018 del DANE."}
             >
               <Municipalities rows={municipalities} />
             </Section>
@@ -154,16 +157,20 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
             <Section
               label="Contratos"
               title="Los contratos más grandes"
-              note="En amarillo, los que mencionan la emergencia. El título abre el contrato en SECOP."
+              note={demo ? "Contratos simulados, sin expediente en SECOP." : "En amarillo, los que mencionan la emergencia. El título abre el contrato en SECOP."}
             >
               <ul className="divide-y divide-line">
                 {largest.map((contract) => (
                   <li key={contract.id} className="grid gap-x-6 gap-y-1 py-4 md:grid-cols-[5rem_minmax(0,1fr)_6rem]">
                     <p className="font-mono text-xs text-faint md:pt-0.5">{date(contract.sign_date)}</p>
                     <div className="min-w-0">
-                      <a href={contract.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">
-                        {sentence(contract.object)}
-                      </a>
+                      {demo || !contract.url ? (
+                        <p className="text-sm">{sentence(contract.object)}</p>
+                      ) : (
+                        <a href={contract.url} target="_blank" rel="noreferrer" className="text-sm hover:underline">
+                          {sentence(contract.object)}
+                        </a>
+                      )}
                       <p className="mt-1 text-xs text-soft">
                         {sentence(contract.entity, 70)} a {sentence(contract.provider, 60)} · {contract.kind}
                       </p>
@@ -180,7 +187,8 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
       </Filters>
 
       <footer className="border-t border-line pt-6 font-mono text-xs text-faint">
-        Fuente: SECOP I y II y DANE, vía Croma · <a href="/api/stats">Datos en JSON</a> · Adaptado de la{" "}
+        {demo ? "Simulación con datos sintéticos" : "Fuente: SECOP I y II y DANE, vía Croma"} ·{" "}
+        <a href={query ? `/api/stats?${query}` : "/api/stats"}>Datos en JSON</a> · Adaptado de la{" "}
         <a className="underline" href="https://github.com/croma-labs/croma-clickhouse">plantilla de Croma</a>
       </footer>
     </main>

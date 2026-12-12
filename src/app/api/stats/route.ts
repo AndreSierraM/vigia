@@ -1,17 +1,16 @@
-import { parseFilters } from "@/lib/filters";
+import { dashboardFilters, dataSource } from "@/lib/observatory";
+import { publicStats } from "@/lib/public-croma";
 import { stats } from "@/lib/queries";
 
-import { publicStats, usesSharedCroma } from "@/lib/public-croma";
-
 export async function GET(request: Request) {
+  const source = dataSource();
+  const headers = { "X-Data-Source": source };
   try {
-    const filters = parseFilters(new URL(request.url).searchParams);
-    if (usesSharedCroma()) {
-      return Response.json(await publicStats(filters), { headers: { "X-Data-Source": "croma-public" } });
-    }
-    return Response.json(await stats(filters));
-  } catch (error) {
-    console.error(error);
-    return Response.json({ error: usesSharedCroma() ? "Croma no está disponible." : "ClickHouse no responde o las tablas no existen." }, { status: 503 });
+    const filters = dashboardFilters(new URL(request.url).searchParams);
+    const data = await (source === "croma-public" ? publicStats(filters) : stats(filters));
+    return Response.json({ ...data, source }, { headers });
+  } catch {
+    const error = source === "croma-public" ? "Croma no está disponible." : "ClickHouse no responde o las tablas no existen.";
+    return Response.json({ error, source }, { status: 503, headers });
   }
 }

@@ -48,10 +48,17 @@ Node.js 22+, pnpm 10.34.1. La plantilla usa Next.js 16, React 19, TypeScript, Ta
 git clone https://github.com/AndreSierraM/vigia.git
 cd vigia
 pnpm install
-cp .env.example .env.local
-# Configurar CROMA_API_KEY, CLICKHOUSE_URL, CLICKHOUSE_USER, CLICKHOUSE_PASSWORD
+pnpm dev
+```
+
+Sin `CLICKHOUSE_URL`, el observatorio consulta la API pública de Croma en modo de lectura. Para desarrollar sin consumir créditos, sigue [ClickHouse local y pruebas de integración](docs/CLICKHOUSE.md). Las cifras sintéticas de `vigia_demo` se mantienen separadas de SECOP.
+
+**Solo con una base propia vacía para datos reales**: configura en privado `CROMA_API_KEY`, `CLICKHOUSE_URL`, `CLICKHOUSE_DATABASE`, `CLICKHOUSE_USER` y `CLICKHOUSE_PASSWORD`. No uses la base de simulación. La ingesta consume créditos de Croma; el límite de llamadas no equivale a un límite monetario.
+
+```bash
 pnpm db:setup
 pnpm ingest --department "Chocó" --from 2026-08-10 --max-requests 40
+pnpm db:smoke
 pnpm dev
 ```
 
