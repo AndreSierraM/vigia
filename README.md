@@ -1,5 +1,7 @@
 # Croma + ClickHouse
 
+![Croma × ClickHouse: datos de gobierno, ahora en ClickHouse](docs/croma-clickhouse.png)
+
 ![Qué ha contratado el Estado en Chocó desde el terremoto](docs/inicio.png)
 
 **Un tablero que responde una pregunta: qué ha contratado el Estado en Chocó desde el terremoto del 10 de agosto de 2026.**
@@ -44,7 +46,7 @@ El tablero cruza las dos por el nombre del municipio.
 
 ![Tablero filtrado por contratos de emergencia](docs/filtros.png)
 
-Puedes buscar una palabra, elegir un municipio, una modalidad de contratación o ver solo los contratos de emergencia. Con cada cambio, ClickHouse vuelve a leer todas las filas y rehace las cuentas. La línea gris bajo los filtros dice cuántas filas leyó y cuánto tardó.
+Puedes buscar una palabra, elegir un municipio, una modalidad de contratación o ver solo los contratos de emergencia. Cada opción muestra cuántos contratos tiene con los demás filtros puestos, así no llegas a una vista vacía. Con cada cambio, ClickHouse vuelve a leer todas las filas y rehace las cuentas. La línea gris bajo los filtros dice cuántas filas leyó y cuánto tardó.
 
 Los filtros quedan en la dirección de la página, así que puedes compartir el enlace de lo que encontraste. Por ejemplo, [solo los contratos de emergencia](https://clickhouse.usecroma.com/?emergencia=1).
 
@@ -122,6 +124,7 @@ pnpm ingest --department "Valle del Cauca" --from 2026-08-10
 | `db/schema.sql` | Define las dos tablas |
 | `src/lib/queries.ts` | Las seis consultas que alimentan el tablero |
 | `src/lib/filters.ts` | Convierte los filtros de la página en condiciones de la consulta |
+| `src/components/filters.tsx` | La barra de filtros, hecha con componentes de [shadcn/ui](https://ui.shadcn.com) |
 | `src/app/page.tsx` | El tablero |
 | `src/app/api/stats/route.ts` | Los mismos números en JSON, para usarlos desde otra aplicación |
 

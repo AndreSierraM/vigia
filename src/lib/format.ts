@@ -12,6 +12,7 @@ export function cop(value: number): string {
 
 export function place(name: string): string {
   return name
+    .split("/")[0]
     .toLowerCase()
     .split(" ")
     .map((word, index) => (index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))

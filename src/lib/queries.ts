@@ -60,6 +60,12 @@ export interface Contract {
 export interface Option {
   value: string;
   label: string;
+  contracts: number;
+}
+
+export interface Facets {
+  municipalities: Option[];
+  kinds: Option[];
 }
 
 export interface Timing {
@@ -78,15 +84,41 @@ export interface Stats {
   largest: Contract[];
 }
 
-export async function municipalityOptions(): Promise<Option[]> {
-  const result = await measured<Option>(`
-    SELECT municipality_key AS value, any(entity_city) AS label
-    FROM contracts FINAL
-    WHERE municipality_key != ''
-    GROUP BY municipality_key
-    ORDER BY label
-  `);
-  return result.rows;
+export async function facets(filters: Filters): Promise<Facets> {
+  const byMunicipality = where(filters, "municipality");
+  const byKind = where(filters, "kind");
+
+  const [municipalities, kinds] = await Promise.all([
+    measured<Option>(
+      `
+      SELECT
+        c.municipality_key AS value,
+        if(m.name != '', m.name, c.city) AS label,
+        c.contracts AS contracts
+      FROM (
+        SELECT municipality_key, any(entity_city) AS city, count() AS contracts
+        FROM contracts FINAL
+        WHERE municipality_key != '' AND ${byMunicipality.sql}
+        GROUP BY municipality_key
+      ) AS c
+      LEFT JOIN (SELECT * FROM municipalities FINAL) AS m ON m.municipality_key = c.municipality_key
+      ORDER BY label
+    `,
+      byMunicipality.params,
+    ),
+    measured<Option>(
+      `
+      SELECT ${KIND_SQL} AS value, value AS label, count() AS contracts
+      FROM contracts FINAL
+      WHERE ${byKind.sql}
+      GROUP BY value
+      ORDER BY contracts DESC
+    `,
+      byKind.params,
+    ),
+  ]);
+
+  return { municipalities: municipalities.rows, kinds: kinds.rows };
 }
 
 export async function stats(filters: Filters): Promise<Stats> {

@@ -1,19 +1,24 @@
 "use client";
 
+import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
-import { KINDS, toSearch, type Filters as Value } from "@/lib/filters";
+import { Facet } from "@/components/facet";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Toggle } from "@/components/ui/toggle";
+import { isFiltered, toSearch, type Filters as Value } from "@/lib/filters";
 import { place } from "@/lib/format";
-import type { Option } from "@/lib/queries";
+import type { Facets } from "@/lib/queries";
 
-const FIELD = "h-9 border border-line bg-transparent px-3 text-sm outline-none focus:border-paper";
+const NONE: Value = { municipality: "", kind: "", emergency: false, q: "" };
 
 export function Filters({
   value,
-  municipalities,
+  facets,
   children,
-}: Readonly<{ value: Value; municipalities: Option[]; children: React.ReactNode }>) {
+}: Readonly<{ value: Value; facets: Facets; children: React.ReactNode }>) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [text, setText] = useState(value.q);
@@ -35,61 +40,53 @@ export function Filters({
   function clear() {
     clearTimeout(timer.current);
     setText("");
-    apply({ municipality: "", kind: "", emergency: false, q: "" });
+    apply(NONE);
   }
-
-  const active = Boolean(value.municipality || value.kind || value.emergency || value.q);
 
   return (
     <>
-      <div className="sticky top-0 z-10 -mx-6 border-y border-line bg-ink px-6 py-3">
+      <div className="sticky top-0 z-10 -mx-6 border-y border-border bg-background px-6 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            value={text}
-            onChange={(event) => search(event.target.value)}
-            placeholder="Busca en el objeto, la entidad o el contratista"
-            aria-label="Buscar"
-            className={`${FIELD} min-w-56 flex-1 placeholder:text-faint`}
-          />
-          <select
+          <InputGroup className="h-9 min-w-56 flex-1">
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              type="search"
+              value={text}
+              onChange={(event) => search(event.target.value)}
+              placeholder="Busca en el objeto, la entidad o el contratista"
+              aria-label="Buscar"
+            />
+          </InputGroup>
+          <Facet
+            label="Municipio"
+            all="Todos los municipios"
+            searchable
             value={value.municipality}
-            onChange={(event) => apply({ ...value, municipality: event.target.value })}
-            aria-label="Municipio"
-            className={FIELD}
-          >
-            <option value="">Todos los municipios</option>
-            {municipalities.map((option) => (
-              <option key={option.value} value={option.value}>
-                {place(option.label)}
-              </option>
-            ))}
-          </select>
-          <select
+            options={facets.municipalities.map((option) => ({ ...option, label: place(option.label) }))}
+            onChange={(municipality) => apply({ ...value, municipality })}
+          />
+          <Facet
+            label="Modalidad"
+            all="Todas las modalidades"
             value={value.kind}
-            onChange={(event) => apply({ ...value, kind: event.target.value })}
-            aria-label="Modalidad"
-            className={FIELD}
-          >
-            <option value="">Todas las modalidades</option>
-            {KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {kind}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            aria-pressed={value.emergency}
-            onClick={() => apply({ ...value, emergency: !value.emergency })}
-            className={`${FIELD} ${value.emergency ? "border-signal text-signal" : "text-soft"}`}
+            options={facets.kinds}
+            onChange={(kind) => apply({ ...value, kind })}
+          />
+          <Toggle
+            variant="outline"
+            size="lg"
+            pressed={value.emergency}
+            onPressedChange={(emergency) => apply({ ...value, emergency })}
+            className="px-3 font-normal aria-pressed:border-signal aria-pressed:bg-transparent aria-pressed:text-signal"
           >
             Solo emergencia
-          </button>
-          {active ? (
-            <button type="button" onClick={clear} className="h-9 px-2 text-sm text-soft hover:text-paper">
-              Limpiar
-            </button>
+          </Toggle>
+          {isFiltered(value) ? (
+            <Button variant="ghost" size="lg" onClick={clear} className="px-2 font-normal text-muted-foreground">
+              <X /> Limpiar
+            </Button>
           ) : null}
         </div>
       </div>

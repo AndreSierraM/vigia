@@ -20,7 +20,7 @@ Plantilla del GovTech Hackathon 2026. Lee contratos públicos de Colombia con la
 - `scripts/ingest.ts`: la carga. `pnpm ingest --department "Chocó" --from 2026-08-10 --max-requests 40`.
 - `src/lib/queries.ts`: todas las consultas del tablero, con sus tipos. `stats(filters)` las corre en paralelo y mide filas leídas y tiempo.
 - `src/lib/filters.ts`: los filtros (`q`, `municipio`, `modalidad`, `emergencia`) viven en la URL. `where(filters)` devuelve la condición SQL y sus parámetros.
-- `src/components/filters.tsx`: la barra de filtros, el único componente de cliente. Cambia la URL y el servidor vuelve a consultar.
+- `src/components/filters.tsx`: la barra de filtros, el único componente de cliente. Cambia la URL y el servidor vuelve a consultar. Usa shadcn/ui (`src/components/ui/`, estilo base-nova sobre Base UI); agrega más con `pnpm dlx shadcn@latest add <componente>`. Los colores de shadcn están en `src/app/globals.css`.
 - `src/app/page.tsx` y `src/components/`: el tablero, con componentes de servidor.
 - `GET /api/stats`: lo mismo que el tablero, en JSON. Acepta los mismos filtros, por ejemplo `/api/stats?emergencia=1&municipio=ISTMINA`.
 

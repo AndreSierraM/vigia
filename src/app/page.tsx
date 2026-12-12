@@ -9,16 +9,16 @@ import { Setup } from "@/components/setup";
 import { Weeks } from "@/components/weeks";
 import { cop, date, number, percent, sentence } from "@/lib/format";
 import { isFiltered, parseFilters, type Filters as FilterValue } from "@/lib/filters";
-import { municipalityOptions, stats, type Option, type Stats } from "@/lib/queries";
+import { facets as loadFacets, stats, type Facets, type Stats } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-async function load(filters: FilterValue): Promise<{ data: Stats; options: Option[] } | null> {
+async function load(filters: FilterValue): Promise<{ data: Stats; facets: Facets } | null> {
   try {
-    const [data, options] = await Promise.all([stats(filters), municipalityOptions()]);
-    return { data, options };
+    const [data, facets] = await Promise.all([stats(filters), loadFacets(filters)]);
+    return { data, facets };
   } catch (error) {
     console.error(error);
     return null;
@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
   const loaded = await load(filters);
   if (!loaded) return <Setup reason="No pude leer las tablas. Revisa CLICKHOUSE_URL y crea el esquema." />;
 
-  const { data, options } = loaded;
+  const { data, facets } = loaded;
   const { timing, summary, weeks, municipalities, modalities, providers, largest } = data;
   const empty = summary.contracts === 0;
   if (empty && !isFiltered(filters)) return <Setup reason="Las tablas existen pero están vacías. Corre la carga." />;
@@ -54,7 +54,7 @@ export default async function Page({ searchParams }: Readonly<{ searchParams: Se
         </p>
       </section>
 
-      <Filters value={filters} municipalities={options}>
+      <Filters value={filters} facets={facets}>
         <p className="mt-4 font-mono text-xs text-faint">
           {number(summary.contracts)} contratos · ClickHouse leyó {number(timing.rows_read)} filas en {timing.queries}{" "}
           consultas · {timing.milliseconds} ms

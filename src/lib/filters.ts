@@ -1,13 +1,3 @@
-export const KINDS = [
-  "Contratación directa",
-  "Régimen especial",
-  "Mínima cuantía",
-  "Selección abreviada",
-  "Licitación pública",
-  "Concurso de méritos",
-  "Otra",
-] as const;
-
 export const KIND_SQL = `multiIf(
   modality ILIKE '%directa%', 'Contratación directa',
   modality ILIKE '%especial%', 'Régimen especial',
@@ -54,15 +44,18 @@ export function toSearch(filters: Filters): string {
   return search.toString();
 }
 
-export function where(filters: Filters): { sql: string; params: Record<string, string> } {
+export function where(
+  filters: Filters,
+  omit?: "municipality" | "kind",
+): { sql: string; params: Record<string, string> } {
   const conditions = ["1"];
   const params: Record<string, string> = {};
 
-  if (filters.municipality) {
+  if (filters.municipality && omit !== "municipality") {
     conditions.push("municipality_key = {municipality:String}");
     params.municipality = filters.municipality;
   }
-  if (filters.kind) {
+  if (filters.kind && omit !== "kind") {
     conditions.push(`${KIND_SQL} = {kind:String}`);
     params.kind = filters.kind;
   }
