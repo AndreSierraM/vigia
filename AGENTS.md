@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Vigía — instrucciones para todos los agentes
 
-Lee primero [README.md](README.md), [docs/HACKATHON.md](docs/HACKATHON.md), [docs/PRODUCT.md](docs/PRODUCT.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) y [docs/DEMO.md](docs/DEMO.md). Esos archivos son la fuente de verdad del producto. El reto oficial prevalece sobre cualquier interpretación. Si hay conflicto, documenta la decisión; no inventes requisitos.
+Lee primero [README.md](README.md), [docs/HACKATHON.md](docs/HACKATHON.md), [docs/PRODUCT.md](docs/PRODUCT.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) y [docs/DEMO.md](docs/DEMO.md). Lee también [docs/ESTADO.md](docs/ESTADO.md), [docs/NECESIDADES.md](docs/NECESIDADES.md) y [docs/COVERAGE_EVIDENCE.md](docs/COVERAGE_EVIDENCE.md). Esos archivos son la fuente de verdad del producto y su estado; ESTADO distingue entregas verificadas de objetivos. El reto oficial prevalece sobre cualquier interpretación. Si hay conflicto, documenta la decisión; no inventes requisitos.
 
 ## Objetivo innegociable
 
@@ -109,3 +109,7 @@ Base analítica heredada del GovTech Hackathon 2026. Lee contratos públicos de 
 - No inventes datos. Si una tabla está vacía, el tablero muestra los pasos para cargarla.
 - Los nombres de entidades, modalidades y estados se dejan como los publica la fuente.
 - `.env.local` no se sube.
+
+
+## Evidencia y cierre de issues
+No cerrar issues sin evidencia de sus criterios, ni presentar ceros reportados como conciliados. No ejecutar Croma de pago desde frontend ni inferir subcontratos o daños por coincidencia. Consultar docs/ESTADO.md.

@@ -25,10 +25,10 @@ test("La cobertura de destacados incluye en el denominador los pesos sin evidenc
   assert.ok(top);
   assert.equal(top.sample,2);
   assert.equal(top.withEvidence,1);
-  assert.equal(top.evaluated,35);
+  assert.equal(top.evaluated,10);
   assert.equal(top.applicable,190);
   assert.equal(top.municipality,null);
-  assert.equal(top.percentage,35/190*100);
+  assert.equal(top.percentage,10/190*100);
   const shapes = [{code:"27001",name:"Quibdó"}];
   const values = mapValues(shapes,data.municipalities,data.summary,"27","27");
   assert.equal(mapLayer("signals",shapes,values,top).size,0);

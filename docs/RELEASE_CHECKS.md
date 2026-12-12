@@ -37,3 +37,7 @@ El smoke necesita los puertos de loopback 3125 y 9148 libres; arranca y cierra s
 ### Comprobación final de interfaz
 
 La compilación integrada con MapLibre 5.15.0, shadcn/Base UI y Tailwind CSS 4 pasó typecheck, ESLint y **54 pruebas**. El smoke navegó dos veces: con respaldo accesible y con WebGL activo. La segunda comprobación esperó a que el canvas fuese visible y el SVG quedara oculto; demoró **1,95 s** en el entorno aislado con renderizado por software. Se volvió a verificar el diálogo, el ancho móvil, el expediente y los bloqueos. No es una medición de p95 en producción ni una afirmación de cobertura nacional de contratación.
+
+
+## Auditoría posterior al atlas nacional
+Ver [ESTADO.md](ESTADO.md). Se corrigió elegibilidad financiera sin soportes, se acotó la caché del atlas y cargador DANE y se actualizaron regresiones. No se repitió build ni E2E integral: DNS del entorno impide clonar GitHub. No trasladar resultados históricos al HEAD nuevo.

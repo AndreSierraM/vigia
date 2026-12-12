@@ -9,6 +9,7 @@ export function financialSignals(cut:string,evidence?:FinancialEvidence|null) {
   if (!evidence || cut!==evidence.asOf || !Number.isFinite(Date.parse(cut))) return {};
   const paid=exact(evidence.paid),invoiced=exact(evidence.invoiced),initial=exact(evidence.initial),added=exact(evidence.additions);
   const bps=initial!==null&&initial>0n&&added!==null ? added*10000n/initial : null;
-  const overpaid=paid!==null&&invoiced!==null ? (paid<=invoiced ? false : evidence.reconciledWithoutAdvance===true ? true : null) : null;
+  // Reported totals are not documentary reconciliation, even when both are zero.
+  const overpaid=evidence.reconciledWithoutAdvance===true&&paid!==null&&invoiced!==null ? paid>invoiced : null;
   return {overpaid,amendmentBps:bps!==null&&bps<=BigInt(Number.MAX_SAFE_INTEGER)?Number(bps):null};
 }

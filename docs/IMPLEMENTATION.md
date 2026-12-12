@@ -14,7 +14,7 @@ La demostración de reglas por sí sola no completa el reto: el siguiente increm
 
 ## Incremento actual
 
-src/components/preventive.tsx deriva tres señales de Stats sin consultas adicionales y ofrece siete escenarios sintéticos. src/lib/preventive.ts evalúa cupo, proveedor y factura con importes enteros y puntos básicos. No persiste asignaciones, no compara precios unitarios y no realiza búsquedas Croma adicionales. Las pruebas del dominio están en tests/preventive.test.ts. Siguiente: evidencia contextual de Croma, duplicidad comprobada por registro y un ciclo mínimo de autorización.
+Consultar [ESTADO.md](ESTADO.md). Atlas DANE nacional, expedientes con cinco capturas, grafo contractual y ledger simulado de cinco etapas. Reutilizar v1_indicators y v1_facts; no duplicar motores. Cloud y recuperación real siguen pendientes.
 
 ## Invariantes
 

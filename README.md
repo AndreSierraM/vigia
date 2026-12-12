@@ -2,7 +2,7 @@
 
 **Cada peso, antes de girarlo.** Control preventivo del gasto de emergencia para instituciones públicas, ONG y cooperantes. Proyecto de código abierto para el GovTech Hackathon 2026 de Croma.
 
-> Estado: piloto en Chocó. Mapa nacional con geometrías DANE, expedientes públicos, cobertura por señal, simulador de cupos y lectura local de XML sintético. No hay autorización de pagos, persistencia, validación DIAN/RUES ni extracción IA en producción.
+> Estado: piloto de contratación en Chocó, atlas censal nacional DANE 2018, expedientes y grafo contractual con evidencia, control preventivo simulado. ClickHouse Cloud, daños del terremoto y conciliación documental real aún pendientes. [Estado verificable y backlog](docs/ESTADO.md).
 
 ## Alcance del piloto
 
@@ -28,7 +28,7 @@ Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–
 
 ## Interfaz
 
-El mapa utiliza límites simplificados del DANE, MapLibre bajo demanda, SVG de respaldo y una lista accesible. La geografía nacional no significa cobertura analítica nacional. Sin `CLICKHOUSE_URL`, la consulta usa Croma público en modo lectura. La [caché acotada](docs/AGGREGATE_CACHE.md) permite 60 s para agregados sin búsqueda, identifica respuestas antiguas y no oculta fallas del origen.
+El mapa utiliza límites simplificados del DANE, MapLibre bajo demanda, SVG de respaldo y una lista accesible. La geografía y el contexto censal nacional no significan cobertura nacional de contratación. Sin `CLICKHOUSE_URL`, la consulta usa Croma público en modo lectura. La [caché acotada](docs/AGGREGATE_CACHE.md) permite 60 s para agregados sin búsqueda, identifica respuestas antiguas y no oculta fallas del origen.
 
 - **Mapa → Ver Chocó → municipio → Ver evidencia.** Abre un expediente para comprobar los datos y descargar su ficha. La fuente compartida solo ofrece hasta 12 destacados por consulta, sin paginación. Usa un filtro para consultar otro conjunto. **ID** busca una referencia pública canónica en esa selección, no en todos los contratos nacionales.
 - **Verificar compra** abre el ejercicio separado. El historial y los archivos de prueba no se publican en el expediente real. Recargar borra el estado de la sesión.
@@ -36,6 +36,8 @@ El mapa utiliza límites simplificados del DANE, MapLibre bajo demanda, SVG de r
 - [Flujo, referencias y límites de búsqueda](docs/FRONTEND.md) · [Diseño](docs/VISUAL_REVIEW.md) · [Arquitectura](docs/PLATFORM.md) · [Backlog](https://github.com/AndreSierraM/vigia/issues).
 
 ## Documentación
+
+[Estado verificable](docs/ESTADO.md) · [DANE y necesidades](docs/NECESIDADES.md) · [Investigaciones y evidencia](docs/COVERAGE_EVIDENCE.md).
 
 | Archivo | Uso |
 |---|---|

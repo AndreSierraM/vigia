@@ -30,6 +30,7 @@ const fmt = (n: number | null | undefined, m: Metric, exact = false) => n == nul
 // Keep country + two recent departments. Decoded polygons and names are
 // weakly keyed by these immutable geometry objects, never by user filters.
 const files = new Map<string, Geometry>();
+const needsFiles = new Map<string,{data:NeedsData;until:number}>();
 const alphabetic = new Intl.Collator("es-CO", { sensitivity:"base" });
 const control = "h-9 min-w-0 max-w-full rounded-md border border-input bg-card px-2 text-sm text-ink";
 type Point = { code: string; x: number; y: number };
@@ -102,8 +103,19 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
     return () => abort.abort();
   }, [layer, needed, retry]);
 
-  const [needs,setNeeds]=useState<{layer:string;data:NeedsData}|null>(null);
-  useEffect(()=>{if(!needed)return;const abort=new AbortController();fetch("/api/v1/necesidades?territorio="+layer,{signal:abort.signal}).then(r=>{if(!r.ok)throw Error("DANE");return r.json() as Promise<NeedsData>;}).then(data=>{if(!abort.signal.aborted)setNeeds({layer,data});}).catch(()=>{if(!abort.signal.aborted)setNeeds(null);});return()=>abort.abort();},[layer,needed]);
+  const [needs,setNeeds]=useState<{layer:string;data?:NeedsData;error?:boolean}|null>(null);
+  const [needsRetry,setNeedsRetry]=useState(0);
+  useEffect(()=>{
+    if(!needed)return;
+    const cached=needsFiles.get(layer);
+    if(cached&&cached.until>Date.now()){setNeeds({layer,data:cached.data});return;}
+    const abort=new AbortController();
+    fetch("/api/v1/necesidades?territorio="+layer,{signal:abort.signal})
+      .then(r=>{if(!r.ok)throw Error("DANE");return r.json() as Promise<NeedsData>;})
+      .then(data=>{if(!abort.signal.aborted){needsFiles.set(layer,{data,until:Date.now()+300000});if(needsFiles.size>4)needsFiles.delete(needsFiles.keys().next().value!);setNeeds({layer,data});}})
+      .catch(()=>{if(!abort.signal.aborted)setNeeds({layer,error:true});});
+    return()=>abort.abort();
+  },[layer,needed,needsRetry]);
   const baseline=needs?.layer===layer?needs.data:undefined;
   const geo = loaded?.layer === layer ? loaded.geo : undefined;
   const national = layer === "co";
@@ -213,7 +225,7 @@ export function TerritoryMap({ signals, rows, summary, source, scope = "27", onS
       </p> : contextual ? <p className="text-sm text-soft">Línea base censal; no mide daños del sismo.</p>
         : <p className="text-sm text-soft">{metric === "contracts" ? fmt(value.amount,"amount",true) : fmt(value.contracts,"contracts")+(value.contracts===1?" contrato":" contratos")} · Sede de la entidad</p>}
     </div>
-    {baseline && <NeedsPanel data={baseline} code={selected.code}/>}
+    {baseline ? <NeedsPanel data={baseline} code={selected.code}/> : needs?.layer===layer&&needs.error ? <div role="status" className="text-xs text-soft">No fue posible cargar el contexto DANE. <Button size="sm" variant="outline" onClick={()=>setNeedsRetry(n=>n+1)}>Reintentar</Button></div> : <div role="status" className="text-xs text-soft">Cargando contexto censal…</div>}
     {comparedValues && compared && <div className="atlas-name border-l-2 border-[#335cb2] pl-3 text-sm tabular-nums">
       <p className="flex items-center justify-between gap-2"><strong className="text-[#335cb2]">{label(compared)}</strong>
         <span>{fmt(comparedValues.second,metric,true)}</span></p>

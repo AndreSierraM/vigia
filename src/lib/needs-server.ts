@@ -9,11 +9,14 @@ const all:NeedsRow[]=capture.records.map(r=>{
 });
 const places=index as unknown as Record<string,[string,...number[]]>;
 const departments=Object.keys(places).filter(k=>k.length===2);
+const byDepartment=new Map<string,NeedsRow[]>();
+for(const row of all){const code=row.code.slice(0,2);const list=byDepartment.get(code)??[];list.push(row);byDepartment.set(code,list);}
+const national=departments.map(d=>aggregateNeeds(d,places[d][0],byDepartment.get(d)??[]));
 export const needsScope=(code:string)=>code==="co"||departments.includes(code);
 const source="DANE · CNPV 2018 vía Croma";
 const context="Línea base histórica 2018, no daños ni necesidades actuales. Coincidencia de código y nombre; límites actuales no certificados equivalentes. IPM departamental no se estima promediando municipios.";
 export function captureNeeds(code:string):NeedsData{
- const records=code==="co"?departments.map(d=>aggregateNeeds(d,places[d][0],all.filter(r=>r.code.startsWith(d)))):all.filter(r=>r.code.startsWith(code)&&places[r.code]&&censusMatch(r.name,places[r.code][0]));
+ const records=code==="co"?national:(byDepartment.get(code)??[]).filter(r=>places[r.code]&&censusMatch(r.name,places[r.code][0]));
  return {year:2018,censusAsOf:capture.censusAsOf,ipmAsOf:capture.ipmAsOf,source:source+" · captura",codes:capture.codes,records,coverage:context};
 }
 export function indicatorRows(){
