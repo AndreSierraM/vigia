@@ -8,13 +8,13 @@
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-victor), ui-monospace, monospace;
 
-  --color-ink: #0a0a0a;
-  --color-paper: #fafafa;
-  --color-soft: rgb(250 250 250 / 0.62);
-  --color-faint: rgb(250 250 250 / 0.4);
-  --color-line: rgb(250 250 250 / 0.1);
-  --color-bar: rgb(250 250 250 / 0.22);
-  --color-signal: #faff69;
+  --color-ink: #192c27;
+  --color-paper: #477d67;
+  --color-soft: #50635b;
+  --color-faint: #64736b;
+  --color-line: #dce2d9;
+  --color-bar: #cdd8ce;
+  --color-signal: #9a691f;
   --font-heading: var(--font-sans);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -44,7 +44,8 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
+  scroll-behavior: smooth;
 }
 
 ::selection {
@@ -53,25 +54,25 @@ html {
 }
 
 :root {
-  --radius: 0.25rem;
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --card: #0a0a0a;
-  --card-foreground: #fafafa;
-  --popover: #111111;
-  --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #0a0a0a;
-  --secondary: #1a1a1a;
-  --secondary-foreground: #fafafa;
-  --muted: #1a1a1a;
-  --muted-foreground: rgb(250 250 250 / 0.62);
-  --accent: #1a1a1a;
-  --accent-foreground: #fafafa;
-  --destructive: #ff6b5e;
-  --border: rgb(250 250 250 / 0.1);
-  --input: rgb(250 250 250 / 0.16);
-  --ring: rgb(250 250 250 / 0.5);
+  --radius: .65rem;
+  --background: #f5f6f1;
+  --foreground: #192c27;
+  --card: #ffffff;
+  --card-foreground: #192c27;
+  --popover: #ffffff;
+  --popover-foreground: #192c27;
+  --primary: #174b40;
+  --primary-foreground: #ffffff;
+  --secondary: #edf1e9;
+  --secondary-foreground: #192c27;
+  --muted: #eaf0e8;
+  --muted-foreground: #50635b;
+  --accent: #e7eee5;
+  --accent-foreground: #192c27;
+  --destructive: #a23b33;
+  --border: #dce2d9;
+  --input: #ccd6ca;
+  --ring: #447766;
 }
 
 @layer base {

@@ -28,6 +28,10 @@ La demostración de reglas por sí sola no completa el reto: el siguiente increm
 
 Observatorio automático en la página inicial y laboratorio de control previo opcional. Se reutilizan las consultas, filtros y componentes de Croma. Cuando no hay CLICKHOUSE_URL, la aplicación usa la API pública compartida de Croma (solo lectura, caché de una hora). Las señales se calculan sobre los resultados actuales sin consultas adicionales.
 
+## Interfaz
+
+Nueva página cívica: verificador interactivo, observatorio, filtros y evidencia SECOP. [Dirección visual y alcance](docs/FRONTEND.md). La simulación es independiente de la disponibilidad del observatorio.
+
 ## Documentación
 
 | Archivo | Uso |

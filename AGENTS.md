@@ -22,6 +22,10 @@ La entrada del producto es la página de Croma + ClickHouse. No se exige importa
 
 La demostración de reglas por sí sola no completa el reto: el siguiente incremento debe conectar evidencia real del proveedor, comparables con unidades si están disponibles y un ciclo de registro/conciliación mínimo. El reto pide actores, topes, proveedor, asignación, factura y recibido; no confundir transparencia posterior con control previo. Mantener la configuración y el flujo sintético mínimos, con evidencias explícitas.
 
+## Frontend
+
+Lee [docs/FRONTEND.md](docs/FRONTEND.md). Mantén una experiencia cívica sencilla, sin ERP. No afirmar que la demo verifica documentos reales o persiste operaciones hasta implementar esas capacidades.
+
 ## Cómo trabajar
 
 - KISS: una página de observatorio, señales automáticas y un laboratorio preventivo opcional. No forzar importación. Reutiliza Next.js/React/TypeScript/Tailwind 4, componentes shadcn, Croma y ClickHouse. Nada de microservicios, Kubernetes, agentes autónomos, colas o CI nuevo salvo necesidad demostrada.

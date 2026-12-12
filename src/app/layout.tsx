@@ -10,9 +10,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3020"),
-  title: "Vigía · Contratación en Chocó después del terremoto",
+  title: "Vigía · Cada peso, antes de girarlo",
   description:
-    "Los contratos públicos firmados en Chocó desde el terremoto, traídos de SECOP con Croma y analizados en ClickHouse.",
+    "Inteligencia pública y control preventivo del gasto de emergencia con Croma y ClickHouse.",
   twitter: { card: "summary_large_image" },
 };
 
