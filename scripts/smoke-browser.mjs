@@ -25,19 +25,19 @@ try{
  if(webgl) await ready("Boolean(document.querySelector('.maplibregl-canvas-container canvas')) && document.querySelector('svg[role=group]')?.getAttribute('aria-hidden') === 'true'");
  console.log("Mapa inicial local ms",Date.now()-t,webgl?"MapLibre visible":"control accesible listo");
  await click("/^Ver Chocó$/");await ready("new URLSearchParams(location.search).get('mapa') === '27'");
- await click("/^Verificar compra/");await ready("Boolean(document.querySelector('[role=dialog][data-open], dialog[open]'))");await click("/Reservar.*48 M/");await txt("Registrado");await click("/Intentar otros/");await txt("Bloqueado");await click("/Añadir aporte/");await click("/Intentar otros/");await txt("Registrado");
- await click("/Retirar aporte/");await txt("Rubro congelado"); await click("/Añadir aporte/");
+ await click("/^Verificar compra/");await ready("Boolean(document.querySelector('[role=dialog][data-open], dialog[open]'))");
+ await click("/Ajustar a 100 cajas/");await click("/Usar precio de referencia de prueba/");await click("/Evaluar y reservar/");await txt("Registrado");
  await click("/Registrar factura/");await txt("Falta recibido");
+ await evalx(`(()=>{const e=[...document.querySelectorAll('[role=dialog] label')].find(x=>x.textContent.includes('Referencia de recibido sintético')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'SIM-REC-001');e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
  await click("/Confirmar recibido/");await txt("Recibido registrado");
- await click("/Autorizar/");await txt("Autorizada en simulación");
- await evalx("document.querySelector('[role=dialog] details, dialog details').open=true");
- await click("/Repetir factura/");await txt("Bloqueado");
+ await click("/Autorizar en simulación/");await txt("Autorizada en simulación");
+ await click("/Comprobar duplicado/");await txt("Factura duplicada");
  await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
  await ready("!Boolean(document.querySelector('[role=dialog][data-open], dialog[open]'))");
  await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await ready("document.documentElement.scrollWidth <= 391");
  const id=v.largest[0].id;const p=await fetch(A+"/api/v1/passport?id="+encodeURIComponent(id)+"&emergencia=1");
  assert.equal(p.status,200);const dto=await p.json();assert(!JSON.stringify(dto).includes("provider_document"));
- console.log("PASS: API 46 y filtro inválido 400; mapa Colombia/Chocó; cupo, aporte, congelación, recibido, autorización, duplicado, Escape y móvil; pasaporte sin documento.");
+ console.log("PASS: API 46 y filtro inválido 400; mapa Colombia/Chocó; ajuste de cantidad y precio, reserva, recibido, autorización, duplicado, Escape y móvil; pasaporte sin documento.");
  ws.close();
 }finally{n.kill();c.kill();}

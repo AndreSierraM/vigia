@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { extractDocument, type Extraction } from "@/lib/invoice";
 import { postInvoice, type Ledger } from "@/lib/ledger";
 
-export function InvoiceLocal({ state, onChange }: { state: Ledger; onChange: (state: Ledger) => void }) {
+export function InvoiceLocal({ state, onChange, allocationId = "A1" }: { state: Ledger; onChange: (state: Ledger) => void; allocationId?: string }) {
   const [result, setResult] = useState<Extraction | null>(null);
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
@@ -20,8 +20,8 @@ export function InvoiceLocal({ state, onChange }: { state: Ledger; onChange: (st
   }
   const bill = result?.invoice;
   return <details className="my-4 rounded-md border border-line p-4 text-sm">
-    <summary className="cursor-pointer font-medium">Verificar una factura de prueba</summary>
-    <p className="my-3 text-soft">Solo archivos sintéticos. Lectura local hasta 1 MB, sin enviar datos. DIAN y RUES simulados.</p>
+    <summary className="cursor-pointer font-medium">Importar XML de factura (opcional)</summary>
+    <p className="my-3 text-soft">Solo archivos sintéticos, hasta 1 MB. El XML de ejemplo corresponde a la antigua reserva de agua de $48 M; no se aceptará si no coincide con proveedor, rubro y saldo de tu reserva. Lectura local; DIAN simulada.</p>
     <div className="flex flex-wrap items-center gap-3">
       <a className="underline" href="/factura-simulada.xml" download>Descargar XML de ejemplo</a>
       <label className="grid min-w-0 gap-2 font-medium">Elegir archivo
@@ -40,7 +40,7 @@ export function InvoiceLocal({ state, onChange }: { state: Ledger; onChange: (st
         <details className="text-xs"><summary className="cursor-pointer">Ver evidencia de lectura</summary>
           {result?.evidence.map((e,i) => <p key={i} className="break-all">{e.field} · línea {e.line} · {e.path} · {e.confidence === "exact" ? "Lectura directa" : "Requiere confirmación"}</p>)}
         </details>
-        <Button type="button" size="lg" className="max-w-full" onClick={() => onChange(postInvoice(state,bill))}>Confirmar y conciliar con reserva de agua</Button>
+        <Button type="button" size="lg" className="max-w-full" onClick={() => onChange(postInvoice(state,bill,undefined,allocationId))}>Confirmar y conciliar con reserva seleccionada</Button>
       </div>}
     </div>
   </details>;

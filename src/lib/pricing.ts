@@ -127,3 +127,19 @@ export function syntheticPriceComparison() {
     ({ ...target, id: "DEMO-" + i, evidence: "Simulación · comparables B" + (i + 1), unitCents }));
   return compareUnitPrices(target, refs);
 }
+
+
+/** Explicit synthetic quote; the reference lot remains fixed and comparable only
+ * within the existing cohort's quantity/specification rules. */
+export function quoteDemoWater(quantity: number, priceCop: number) {
+  const reference: UnitPrice = {
+    id: "DEMO-WATER-QUOTE", source: "synthetic", evidence: "Cotización introducida en la simulación",
+    unspsc: "V1.50202301", specification: "Agua 12 × 500 ml", unit: "caja",
+    quantity: 100, unitCents: 1000000, currency: "COP", vatBps: 0,
+    includesVat: true, includesTransport: true, territory: "27001", date: "2026-12-12",
+  };
+  const refs = [900000, 1000000, 1100000].map((unitCents, i) => ({
+    ...reference, id: "SIM-REF-" + i, evidence: "Referencia sintética " + (i + 1), unitCents,
+  }));
+  return compareUnitPrices({ ...reference, quantity, unitCents: priceCop * 100 }, refs);
+}

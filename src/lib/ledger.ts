@@ -149,10 +149,11 @@ export type DemoStep = "reserve" | "over" | "late" | "extra" | "reduce" | "resto
 const context = (s: Ledger, reason: string, at = new Date().toISOString()) =>
   ({ at, emergency: s.emergency, reason, by: "Gestor demo" });
 
-export function postInvoice(s: Ledger, invoice: ExtractedInvoice, at?: string): Ledger {
-  if (invoice.bucket !== "agua") return { ...s, audit: [...s.audit, { action: "invoice", target: invoice.number, reason: "El rubro no coincide con la reserva de agua", ok: false, by: "Gestor demo", at: at ?? new Date().toISOString() }] };
+export function postInvoice(s: Ledger, invoice: ExtractedInvoice, at?: string, allocationId = "A1"): Ledger {
+  const reservation = s.allocations.find(row => row.id === allocationId);
+  if (!reservation || invoice.bucket !== reservation.bucket) return { ...s, audit: [...s.audit, { action: "invoice", target: invoice.number, reason: "El rubro no coincide con la reserva seleccionada", ok: false, by: "Gestor demo", at: at ?? new Date().toISOString() }] };
   return transition(s, { ...context(s, "Factura registrada · DIAN simulada", at), action: "invoice",
-    invoice: { allocation: "A1", number: invoice.number, cufe: invoice.cufe, provider: invoice.provider, amount: invoice.total, verified: true } });
+    invoice: { allocation: allocationId, number: invoice.number, cufe: invoice.cufe, provider: invoice.provider, amount: invoice.total, verified: true } });
 }
 export function demoStep(s: Ledger, step: DemoStep, at?: string): Ledger {
   const meta = context(s, "Reserva registrada", at);

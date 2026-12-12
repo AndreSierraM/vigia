@@ -50,3 +50,7 @@ Usuario principal: coordinador de emergencia y responsable financiero. Ciudadan�
 Orden de implementación: #2–#4 datos, #5–#8 inteligencia y evidencia, #9–#10 control e IA, #11–#12 mapa/producto, #14–#18 requisitos transversales desde el inicio, #13 validación/release. [Épica #1](https://github.com/AndreSierraM/vigia/issues/1).
 
 La página actual es una base visual y no el diseño final. #15 define mapa-first y #11 implementa la geografía; #12 integra la navegación. No añadir landing promocional como requisito de acceso. Ver [PLATFORM.md](PLATFORM.md).
+
+
+## Verificador de compra editable
+El flujo ya no se limita a botones demoStep: cantidad, precio, actor, rubro y proveedor alimentan el mismo ledger. El escenario 4W de agua calcula el saldo de necesidad, permite ajustar cantidad y cuenta reservas previas; el comparador usa únicamente tres referencias sintéticas, con límites de comparabilidad existentes. Las reservas tienen ID propio y la factura XML o introducida se concilia con la reserva seleccionada; recibido y autorización se registran por factura. Los aportes y topes se pueden modificar con el motor existente. La operación sigue aislada en memoria y no verifica DIAN/RUES reales. El expediente SECOP sigue siendo contexto, no se mezcla con el escenario. Persistencia y evidencia Croma real permanecen en #24/#28; no afirmar integración o build/deploy sin prueba.

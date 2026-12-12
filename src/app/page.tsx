@@ -83,7 +83,7 @@ export default async function Page({searchParams}:Readonly<{searchParams:SearchP
       <nav className="flex flex-wrap items-center gap-4 text-sm max-sm:order-3 max-sm:w-full" aria-label="Navegación principal">
         <Link href={base+"#explorar"}>Explorar</Link><a href="#metodologia">Metodología</a>
       </nav>
-      <Preventive context={selected?.id}><Coordination/></Preventive>
+      <Preventive context={selected?.id}/>
     </header>
     {data?.cache.originFailed && <p role="alert" className="mb-4 rounded-lg border border-signal bg-card p-4 text-sm text-signal">
       <TriangleAlert aria-hidden className="mr-1 inline size-4"/>
