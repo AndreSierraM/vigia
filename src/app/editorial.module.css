@@ -1,0 +1,99 @@
+.paper {
+  --foreground: #152e3a;
+  --primary: #006451;
+  --muted-foreground: #50616b;
+  --background: #fafaf7;
+  --border: #d8e0de;
+  background: var(--background);
+  min-height: 100svh;
+  max-width: 106rem;
+  margin: auto;
+  padding: 0 clamp(.875rem, 2.5vw, 3rem) 2rem;
+  color: var(--foreground);
+}
+
+.masthead, .heading, .mapCaption, .register, .totals {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem 1.5rem;
+  align-items: center;
+}
+
+.masthead {
+  min-height: 4.25rem;
+  padding-block: .65rem;
+  border-bottom: 1px solid var(--foreground);
+}
+
+.wordmark, .heading h1, .register h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.03;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+.wordmark { font-size: 2.125rem; }
+.heading { margin-bottom: 1rem; align-items: end; gap: .25rem; }
+.heading h1 { font-size: clamp(1.8rem, 3.2vw, 2.875rem); }
+.context {
+  color: var(--muted-foreground);
+  font-size: .78rem;
+  font-weight: 500;
+  margin-bottom: .35rem;
+}
+.context span { margin-inline: .28rem; color: var(--ring); }
+.mapCaption, .register, .totals { flex-wrap: wrap; padding-block: .9rem; }
+.mapCaption, .register p, .totals p:not(.money), .date, .subject p {
+  font-size: .8125rem;
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+.mapCaption strong { color: var(--foreground); font-weight: 600; }
+.action, .links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.5rem;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.totals { padding-block: 1rem; border-block: 1px solid var(--border); }
+.money, .value { font-variant-numeric: tabular-nums; font-weight: 600; }
+.money { font-size: clamp(1.35rem, 2vw, 2rem); line-height: 1.2; letter-spacing: -.035em; }
+.money span { font-size: .75rem; letter-spacing: .03em; }
+.register { border-bottom: 1px solid var(--foreground); padding-top: 1.5rem; align-items: baseline; }
+.register h3 { font-size: 1.5rem; letter-spacing: -.03em; }
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas: "date amount" "subject subject" "links links";
+  column-gap: 1rem;
+  padding-block: 1rem .6rem;
+  overflow-wrap: anywhere;
+}
+.date { grid-area: date; font-variant-numeric: tabular-nums; }
+.subject { grid-area: subject; padding-block: .45rem .2rem; }
+.subject h4 { font-size: .96rem; line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+.subject p { margin-top: .3rem; }
+.value { grid-area: amount; text-align: right; letter-spacing: -.02em; }
+.links { grid-area: links; display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .8125rem; }
+.links a:not(:first-child) { font-weight: 500; }
+.identifier { font: .7rem/1.55 var(--font-victor), monospace; color: var(--muted-foreground); }
+@media (min-width: 48rem) {
+  .entry {
+    grid-template-areas: "date subject amount" ". links links";
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: .25rem clamp(1rem,2vw,2.5rem);
+    padding-block: 1.2rem .65rem;
+  }
+  .subject { padding: 0; }
+  .identifier { margin-left: auto; }
+}
+@media (max-width: 39.99rem) {
+  .masthead { min-height: 3.8rem; padding-block: .5rem; gap: .5rem; }
+  .wordmark { font-size: 1.8rem; }
+  .context { font-size: .72rem; }
+  .links { gap: .1rem .8rem; }
+  .identifier { flex-basis: 100%; margin-bottom: .35rem; }
+}

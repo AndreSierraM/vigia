@@ -79,7 +79,7 @@ export function MapLibreView({ geo, context, label, data, metric, max, selected,
           sources: { dane: { type: "geojson", data: webglSource(geo), tolerance: 0.15 },
             ...(context ? { country:{type:"geojson" as const,data:webglSource(context), tolerance:0.3} } : {}) },
           layers: [
-            { id: "fondo", type: "background", paint: { "background-color": "#e4eff1" } },
+            { id: "fondo", type: "background", paint: { "background-color": "#e6f1f2" } },
             ...(context ? [
               { id:"vecinos",type:"fill" as const, source:"country",paint:{"fill-color":"#f6f6ee"} },
               { id:"limites",type:"line" as const, source:"country",paint:{"line-color":"#becbc4","line-width":1,"line-dasharray":[3,3]} },
@@ -188,7 +188,7 @@ export function MapLibreView({ geo, context, label, data, metric, max, selected,
       const [lng, lat, zoom] = camera.split(",").map(Number);
       live.jumpTo({ center:[lng, lat], zoom });
     } else {
-      live.fitBounds(mapBounds(geo, focus?.box), { padding: 14, duration: 300, linear: true });
+      live.fitBounds(mapBounds(geo, focus?.box), { padding: 14, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300, linear: true });
     }
   }, [live, geo, focus, camera, restore]);
 

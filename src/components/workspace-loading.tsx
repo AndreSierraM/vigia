@@ -11,14 +11,14 @@ type Props = { view: keyof typeof views; source?: string };
 function MapPreview() {
   return <div aria-hidden>
     <div className="grid h-[clamp(360px,50svh,490px)] min-[800px]:grid-rows-1 max-[799px]:grid-rows-[1fr_auto] lg:h-[clamp(460px,59svh,810px)] lg:grid-cols-[minmax(0,1fr)_minmax(320px,32%)]">
-      <div className="grid place-items-center bg-muted">
-        <MapIcon className="size-16 text-ring/30" strokeWidth={0.8}/>
+      <div className="grid place-items-center bg-muted [background-image:linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [background-size:32px_32px]">
+        <MapIcon className="size-16 rounded-full bg-muted p-3 text-primary/40" strokeWidth={0.8}/>
       </div>
       <div className="flex h-[54px] items-center gap-3 border-t px-3 min-[800px]:hidden">
         <div className="h-2.5 w-20 rounded-sm bg-border"/>
         <div className="h-2.5 w-24 rounded-sm bg-muted"/>
       </div>
-      <div className="hidden space-y-4 border-l p-4 lg:block">
+      <div className="hidden space-y-4 border-l p-5 lg:block">
         <div className="h-5 w-1/3 rounded bg-border"/>
         <div className="h-7 w-3/5 rounded bg-border"/>
         <div className="h-3 w-2/3 rounded bg-muted"/>

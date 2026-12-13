@@ -49,6 +49,7 @@ export function chartNames(map: GLMap, geo: Geometry, context?: Geometry, select
       if (x-half < 5 || x+half > width-5 || y<18 || y>height-26) continue;
       if (x-half < 204 && y<64 || x+half>width-60 && y<105 ||
           inlineLegend && x-half<170 && y>height-157) continue;
+      if (context && inlineLegend && x+half > width-112 && y > height-160) continue;
       if (!emphasis && item.span/360*512*2**map.getZoom() < half*1.1) continue;
       if (layout.some(([cx,cy,w])=>Math.abs(cx-x)<w+half+9 && Math.abs(cy-y)<26)) continue;
       layout.push([x,y,half]);

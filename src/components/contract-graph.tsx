@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowRight, Building2, BriefcaseBusiness, FileText, List, Network, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronRight, Building2, BriefcaseBusiness, FileText, List, Network, RotateCcw } from "lucide-react";
 import type { ContractNetwork, NetworkEdge, NetworkNode } from "@/lib/contract-network";
-import { when } from "@/lib/dossier-visuals";
+import { pesos, when } from "@/lib/dossier-visuals";
 import { Button } from "./ui/button";
+import "./contract-graph.css";
 import { ContractInspector } from "./contract-inspector";
 
 type Props = { network: ContractNetwork; availableIds?: string[] };
@@ -32,32 +33,46 @@ function Actor({ node, count, onSelect }: { node: NetworkNode; count: number; on
   const Icon = node.kind === "entity" ? Building2 : BriefcaseBusiness;
   const unresolved = node.partyStatus === "unresolved";
   return <button type="button" onClick={onSelect} aria-label={"Explorar " + party(node).toLowerCase() + ": " + node.label}
-    className="flex min-w-0 items-start gap-2 rounded-lg border bg-card p-3 text-left hover:border-primary @3xl/branches:flex-col">
-    <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden/>
-    <span className="min-w-0">
-      <span className="block text-xs text-soft">{party(node)}</span>
-      <span className="my-1 block text-[13px] leading-snug font-medium">{node.label}</span>
-      <span className="text-xs font-medium text-primary underline underline-offset-2">
-        {unresolved ? "Identidad no resuelta" : count === 1 ? "Ver 1 contrato" : "Ver " + count + " contratos"}
-      </span>
+    className="money-actor">
+    <span className="money-role"><Icon aria-hidden size={16}/>{party(node)}</span>
+    <span className="font-semibold leading-snug">{node.label}</span>
+    <span className="money-explore">
+      {unresolved ? "Identidad no resuelta" : count === 1 ? "Ver 1 contrato" : "Ver " + count + " contratos"}
+      <ChevronRight aria-hidden size={15}/>
     </span>
   </button>;
 }
 
-function Connection({ branch, selected, onSelect, list }: {
-  branch: Branch; selected: boolean; onSelect: () => void; list:boolean;
+// Only actual one-hop links, never a speculative supplier-to-supplier edge.
+function Connections({ node, rows, select }: { node: NetworkNode; rows: Branch[]; select: (row: Branch) => void }) {
+  if (!rows.length || node.partyStatus === "unresolved") return null;
+  return <div className="money-forks">
+    <p>{node.kind === "entity" ? "Misma entidad" : "Mismo proveedor"}</p>
+    {rows.slice(0, 2).map(row => <button key={row.contract.id + row.edge.kind} type="button"
+      data-profile={row.edge.kind === "profile"} onClick={() => select(row)}>
+      <span>
+        <span className="block font-medium">{row.contract.label}</span>
+        <span className="block text-xs text-soft">{row.edge.kind === "profile" ? "Historial del perfil" :
+          (pesos(row.contract.amount) ? "Contratado: " + pesos(row.contract.amount) : when(row.contract.date) ?? "Sin fecha")}</span>
+      </span>
+      <ChevronRight size={15} aria-hidden/>
+    </button>)}
+  </div>;
+}
+
+function Connection({ branch, selected, onSelect }: {
+  branch: Branch; selected: boolean; onSelect: () => void;
 }) {
   const { actor, contract, edge } = branch;
   const kind = verbs[edge.kind];
   const path = edge.kind === "contracts" ? actor.label + " contrata " + contract.label :
     contract.label + " " + kind.toLowerCase() + " " + actor.label;
   return <button type="button" aria-pressed={selected} aria-label={"Ver vínculo: " + path} onClick={onSelect}
-    className={"flex min-h-11 items-center justify-center gap-1 px-1 text-xs underline decoration-dotted underline-offset-4 hover:text-ink " +
-      (selected ? "font-semibold text-primary" : "text-soft") + (list ? "" : " @3xl/branches:flex-col")}>
+    className="money-link" data-profile={edge.kind === "profile"}>
     <span>{kind}</span>
-    <span aria-hidden className={"flex items-center " + (list ? "" : "@3xl/branches:w-full")}>
+    <span aria-hidden className="money-wire">
       <span className={"grow border-t " + (edge.kind === "profile" ? "border-dashed border-soft" : "border-primary")}/>
-      <ArrowRight className={"size-4 rotate-90 " + (list ? "" : "@3xl/branches:rotate-0")}/>
+      <ArrowRight className="size-4"/>
     </span>
   </button>;
 }
@@ -110,6 +125,7 @@ export function ContractGraph({ network, availableIds }: Props) {
   const [inspect, setInspect] = useState<Branch|null>(null);
   const [list, setList] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
   const all = branchesOf(network);
   const current = network.nodes.find(n => n.id === id && n.kind==="contract");
   if (!current) return <p role="alert">Esta red no identifica el contrato de origen.</p>;
@@ -117,54 +133,70 @@ export function ContractGraph({ network, availableIds }: Props) {
   const forActor = (node: NetworkNode) => all.filter(r=>r.actor.id===node.id);
   const expandable = rows.some(row=>forActor(row.actor).length>1);
   const same = rows.find(r=>all.some(s=>s.contract.id===network.root && s.actor.id===r.actor.id));
-  const stack = list ? "" : " @3xl/branches:grid-cols-[1fr_4.5rem_1fr_5.5rem_1fr] @3xl/branches:items-center";
+  const entity = rows.find(r=>r.actor.kind==="entity");
+  const provider = rows.find(r=>r.actor.kind==="provider");
+  const related = (row: Branch) => forActor(row.actor).filter(other => other.contract.id !== id);
+  const select = (row: Branch) => jump(row.contract.id, row);
+
   const jump = (target: string, selection: Branch|null=null) => {
     setId(target); setActor(null); setInspect(selection);
     heading.current?.focus();
   };
   function relate(row: Branch|undefined, label: string, reverse = false) {
-    if (!row) return <span className={"py-3 text-xs text-soft" + (list ? "" : " @3xl/branches:col-span-2")}>{label} sin identificar en esta consulta.</span>;
+    if (!row) return <span className="money-missing">{label} sin identificar en esta consulta.</span>;
     const node = <Actor node={row.actor} count={forActor(row.actor).length} onSelect={()=>{
       setActor(row.actor);setInspect(null);heading.current?.focus();
     }}/>;
-    const link = <Connection branch={row} list={list} selected={inspect?.edge===row.edge}
-      onSelect={()=>setInspect(row)}/>;
+    const link = <Connection branch={row} selected={inspect?.edge===row.edge}
+      onSelect={()=>{
+        setInspect(row);
+        if (detail.current && detail.current.getBoundingClientRect().top > window.innerHeight - 180) {
+          detail.current.focus();
+        }
+      }}/>;
     return reverse ? <>{link}{node}</> : <>{node}{link}</>;
   }
-  return <section aria-label="Red de contratación" className="min-w-0 border-t py-3 text-[13px]">
+  return <section aria-label="Red de contratación" className="money-graph min-w-0 border-t py-3 text-[13px]">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h3 tabIndex={-1} ref={heading} className="scroll-mt-16 text-base font-semibold">
+      <h3 tabIndex={-1} ref={heading} className="min-w-0 scroll-mt-20 text-base font-semibold wrap-anywhere">
         {actor ? "Contratos de " + actor.label : "Ruta del contrato"}
       </h3>
       <div className="flex flex-wrap items-center gap-1">
-        {!actor && <Button type="button" variant="ghost" size="sm" className="hidden xl:inline-flex" aria-pressed={list}
+        {!actor && <Button type="button" variant="ghost" size="sm" className="min-h-10" aria-pressed={list}
           onClick={()=>setList(!list)}>{list ? <Network aria-hidden/> : <List aria-hidden/>}{list ? "Ver red" : "Ver lista"}</Button>}
-        <Button type="button" variant="outline" size="sm" className="max-xl:min-h-11" onClick={()=>jump(network.root)}><RotateCcw aria-hidden/>Volver al origen</Button>
+        <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={()=>jump(network.root)}><RotateCcw aria-hidden/>Volver al origen</Button>
       </div>
     </div>
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,29%)]">
-      <div className="@container/branches min-w-0">
-        {actor ? <Neighbors actor={actor} rows={forActor(actor)} currentId={id} select={row=>jump(row.contract.id,row)}/> :
+    <div className="money-layout">
+      <div className="money-stage">
+        {actor ? <Neighbors actor={actor} rows={forActor(actor)} currentId={id} select={select}/> :
           <>
-            <div className={"grid bg-background p-3" + stack}>
-              {relate(rows.find(r=>r.actor.kind==="entity"),"Entidad")}
+            <div className="money-route" data-list={list}>
+              {relate(entity,"Entidad")}
               <button type="button" aria-label={"Ver contrato " + current.label} aria-pressed={!inspect}
-                onClick={()=>setInspect(null)} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-primary bg-primary p-3 text-left text-primary-foreground">
-                <FileText aria-hidden className="size-5"/><span>Contrato</span>
-                <span className="w-full font-medium">{current.label}</span>
+                onClick={()=>setInspect(null)} className="money-contract">
+                <span className="money-role"><FileText aria-hidden size={16}/>Contrato</span>
+                <span className="font-semibold leading-snug">{current.label}</span>
+                <span className="text-xs">{when(current.date) ?? "Firma sin fecha"}</span>
               </button>
-              {relate(rows.find(r=>r.actor.kind==="provider"),"Proveedor",true)}
+              {relate(provider,"Proveedor",true)}
             </div>
+            {!list && expandable && <div className="money-branches">
+              {entity && <Connections node={entity.actor} rows={related(entity)} select={select}/>}
+              {provider && <Connections node={provider.actor} rows={related(provider)} select={select}/>}
+            </div>}
             {id !== network.root && same && <p className="mt-2 font-medium">
               {same.actor.kind==="entity" ? "Comparten entidad contratante. Esto no acredita un vínculo entre los proveedores." :
                 "La referencia y el contrato de origen figuran bajo el mismo proveedor."}
             </p>}
-            <p className="mt-2 text-xs leading-5 text-soft">Selecciona una flecha para ver su fuente. La línea discontinua indica historial del perfil.</p>
+            <p className="mt-2 text-xs leading-5 text-soft">Pulsa una flecha para ver la fuente. Las líneas discontinuas indican referencias del perfil.</p>
             {!expandable && <p className="mt-2 text-soft">Sin otros contratos vinculados en esta muestra.</p>}
           </>}
       </div>
-      <ContractInspector key={id} contract={current} actor={actor} branch={inspect} network={network}
+      <div tabIndex={-1} ref={detail} className="money-detail">
+        <ContractInspector key={id} contract={current} actor={actor} branch={inspect} network={network}
         canOpen={id!==network.root && !!availableIds?.includes(id)}/>
+      </div>
     </div>
     <p className="mt-3 border-t pt-3 text-xs leading-5 text-soft">
       {network.source} · Corte: {when(network.asOf) ?? "sin fecha"}.{" "}

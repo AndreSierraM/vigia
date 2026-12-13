@@ -166,7 +166,7 @@ export function DossierPanel({ detail, origin, supplier, investigation, consulte
   const object = record.object?.trim() || "Objeto no disponible en esta consulta.";
   const short = object.length > 260 ? object.slice(0, 220).replace(/\s+\S*$/, "") + "…" : null;
   return <article id="expediente" aria-labelledby="case-title"
-    className="mb-6 scroll-mt-4 border-b border-ink bg-card px-4 pb-4 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-6 sm:pb-5">
+    className="mb-6 scroll-mt-4 rounded-md border border-border bg-card px-4 pb-4 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-6 sm:pb-5">
     <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b py-2 no-print">
       <ResultsLink href={backHref} className="inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium"><ArrowLeft aria-hidden className="size-4"/>Volver a resultados</ResultsLink>
       {record.url && <a className={buttonVariants({ size:"lg" })} href={record.url} target="_blank" rel="noreferrer">
@@ -176,7 +176,7 @@ export function DossierPanel({ detail, origin, supplier, investigation, consulte
 
     <div className="py-4 sm:py-5">
       <p className="text-xs text-muted-foreground">Expediente · <span className="tabular-nums">{record.id}</span></p>
-      <h1 id="case-title" className="mt-1 text-[1.4rem] font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{record.entity || "Entidad sin identificar en esta consulta"}</h1>
+      <h1 id="case-title" className="mt-1 font-serif text-[1.65rem] font-semibold leading-tight tracking-tight sm:text-[2.1rem]">{record.entity || "Entidad sin identificar en esta consulta"}</h1>
       <p className="mt-1 text-[13px] text-muted-foreground">{record.kind || "Sin modalidad"} · Firma: {when(record.sign_date) ?? "sin fecha"}</p>
       {short ? <details className="group mt-2 max-w-[105ch]">
         <summary className="list-none">
@@ -194,15 +194,15 @@ export function DossierPanel({ detail, origin, supplier, investigation, consulte
     <div className="grid items-center gap-4 border-y border-foreground/40 py-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-6">
       <dl aria-label="Valores en pesos colombianos" className={"grid gap-x-3 gap-y-2 " + columns}>
         <Money label="Contratado" amount={amount} main/>
-        <Money label="Facturado" amount={investigation?.invoiced}/>
-        <Money label="Pagado" amount={investigation?.paid}/>
+        <Money label="Facturación reportada" amount={investigation?.invoiced}/>
+        <Money label="Pagos reportados" amount={investigation?.paid}/>
       </dl>
       <Priority risk={risk}/>
     </div>
     <p className="mt-2 text-xs leading-5 text-muted-foreground">
       Valores en COP. {cutoff ? "Facturación y pagos al " + cutoff + ". " : ""}
       {investigation?.invoiced == null || investigation?.paid == null ?
-        "«Sin dato» no equivale a cero." : "El valor contratado no acredita el pago."}
+        "«Sin dato» no equivale a cero." : "Son totales de la fuente, no pagos conciliados. Un cero reportado no descarta movimientos."}
     </p>
 
     <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-6">

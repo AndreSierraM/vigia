@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3020"),
   title: "Vigía · Contratación de emergencia en Chocó",
   description:
-    "Inteligencia pública y control preventivo del gasto de emergencia con Croma y ClickHouse.",
+    "Explora expedientes de contratación pública en Chocó y verifica qué evidencia existe sobre sus pagos y su relación con la emergencia.",
   twitter: { card: "summary_large_image" },
 };
 

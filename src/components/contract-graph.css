@@ -1,0 +1,101 @@
+/* The dossier can be narrower than the viewport, including on desktop. */
+.money-graph { container: money / inline-size; overflow-wrap: anywhere; }
+.money-layout { display: grid; gap: 1rem; }
+.money-stage {
+  container: route / inline-size;
+  min-width: 0;
+  background: var(--background);
+  padding: clamp(.75rem, 1.5cqi, 1.25rem);
+  border-radius: var(--radius);
+}
+.money-detail { min-width: 0; scroll-margin-top: 5rem; }
+.money-detail > aside { border: 0; padding: 0; }
+.money-detail dl:first-of-type dd { font-variant-numeric: tabular-nums; }
+.money-detail dl:first-of-type > div:first-child dd { color: var(--primary); font-size: 1rem; }
+.money-route { display: grid; align-items: center; }
+.money-actor, .money-contract {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  padding: .8rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  text-align: left;
+  background: var(--card);
+}
+.money-contract {
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.money-role, .money-explore {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .76rem;
+}
+.money-actor .money-role { color: var(--muted-foreground); }
+.money-explore { justify-content: space-between; color: var(--primary); font-weight: 600; }
+.money-actor:hover { border-color: var(--ring); }
+.money-missing { padding: .5rem; color: var(--muted-foreground); }
+.money-link {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 2.8rem;
+  font-size: .75rem;
+  color: var(--primary);
+}
+.money-link:hover, .money-link[aria-pressed=true] { text-decoration: underline; text-underline-offset: .22rem; }
+.money-link[aria-pressed=true] { font-weight: 650; }
+.money-wire {
+  display: flex;
+  align-items: center;
+  width: 2.7rem;
+  transform: rotate(90deg);
+  order: -1;
+}
+.money-wire svg { margin-left: -.6rem; }
+.money-branches {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--border);
+}
+.money-forks p { font-size: .75rem; color: var(--muted-foreground); margin-bottom: .2rem; }
+.money-forks button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  min-height: 3rem;
+  line-height: 1.35;
+}
+.money-forks button::before {
+  content: "";
+  width: .85rem;
+  margin-right: .5rem;
+  border-top: 1px solid var(--ring);
+}
+.money-forks button[data-profile=true]::before { border-top-style: dashed; }
+.money-forks button span:first-child { flex: 1; min-width: 0; }
+.money-forks svg, .money-forks button::before { flex-shrink: 0; color: var(--primary); }
+.money-forks button:hover span.font-medium { text-decoration: underline; text-underline-offset: .2rem; }
+@container money (min-width: 59rem) {
+  .money-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 29%); }
+}
+@container route (min-width: 32rem) {
+  .money-branches { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2rem; }
+}
+@container route (min-width: 39rem) {
+  .money-route[data-list=false] { grid-template-columns: minmax(0,1fr) 4.75rem minmax(0,1fr) 5.25rem minmax(0,1fr); }
+  .money-route[data-list=false] .money-missing { grid-column: span 2; }
+  .money-route[data-list=false] .money-link { flex-direction: column; gap: .35rem; justify-content: center; }
+  .money-route[data-list=false] .money-wire { order: initial; transform: none; width: 100%; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .money-actor, .money-forks svg, .money-explore svg { transition: border-color .16s ease, transform .16s ease; }
+  .money-forks button:hover svg, .money-actor:hover .money-explore svg { transform: translateX(2px); }
+}

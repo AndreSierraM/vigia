@@ -45,8 +45,8 @@ test("expediente renderizado: sólo un cero explícito, proveedor de otro corte 
   const html = renderToStaticMarkup(createElement(DossierPanel, { detail, ...same, exportHref:"/api/v1/passport",
     backHref:"/#hallazgos", origin:"Ejemplo", consultedAt:snapshot.asOf }));
   assert.match(html, /499\.999\.946/);
-  assert.match(html, /Facturado<\/dt><dd[^>]+>\$0</);
-  assert.match(html, /Pagado<\/dt><dd[^>]+>Sin dato</);
+  assert.match(html, /Facturación reportada<\/dt><dd[^>]+>\$0</);
+  assert.match(html, /Pagos reportados<\/dt><dd[^>]+>Sin dato</);
   assert.match(html, /11,1 %/);
   assert.match(html, /Sin puntaje/);
   assert.match(html, /download="vigia-expediente.json"/);
